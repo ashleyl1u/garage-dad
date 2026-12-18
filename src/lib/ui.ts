@@ -41,6 +41,8 @@ export const ui = {
   subLink: `flex min-h-11 w-fit items-center text-[17px] text-neutral-700 underline decoration-neutral-300 underline-offset-4 ${focus}`,
   // One label-and-value line in an outlined box of facts (the job's status, date, total).
   factRow: 'flex min-h-14 items-center justify-between gap-3 px-4',
+  // Focus ring drawn inside, for a row whose box clips its edges.
+  focusInset: 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black',
   card: 'rounded-3xl border border-neutral-200 bg-white p-4',
   cardLink: `block ${cardBase}`,
   // A row in a list, separated by a thin line; content on the left, a chevron on the right.

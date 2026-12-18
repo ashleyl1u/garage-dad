@@ -10,7 +10,7 @@ import BottomAction from '../components/BottomAction'
 import HeaderActions from '../components/HeaderActions'
 import ActionsMenu from '../components/ActionsMenu'
 import ConfirmSheet from '../components/ConfirmSheet'
-import { Pencil, Trash } from '../components/Icons'
+import { ChevronRight, Pencil, Trash } from '../components/Icons'
 import { useGoBack } from '../lib/nav'
 import StatusBadge from '../components/StatusBadge'
 
@@ -114,7 +114,7 @@ export default function CarDetail() {
 
   return (
     <div className="space-y-6 pb-28">
-      <section className="space-y-1">
+      <section className="space-y-4">
         <HeaderActions>
           <ActionsMenu
             label="Car actions"
@@ -134,10 +134,24 @@ export default function CarDetail() {
           />
         </HeaderActions>
         <h1 className={`${ui.pageTitle} break-words`}>{carLabel(car)}</h1>
-        <Link to={`/clients/${car.clients.id}`} className={`${ui.link} text-[17px]`}>
-          {clientName(car.clients)}
-        </Link>
-        <p className="break-all text-neutral-600">{car.vin ? `VIN ${car.vin}` : 'No VIN'}</p>
+        <dl className="divide-y divide-neutral-200 overflow-hidden rounded-3xl border border-neutral-200">
+          <div>
+            <dt className="sr-only">Owner</dt>
+            <dd>
+              <Link to={`/clients/${car.clients.id}`} className={`${ui.factRow} active:bg-neutral-50 ${ui.focusInset}`}>
+                <span className="w-16 shrink-0 text-neutral-600" aria-hidden="true">
+                  Owner
+                </span>
+                <span className="min-w-0 flex-1 text-[17px] font-medium break-words text-gray-900">{clientName(car.clients)}</span>
+                <ChevronRight className="size-5 shrink-0 text-neutral-400" />
+              </Link>
+            </dd>
+          </div>
+          <div className={ui.factRow}>
+            <dt className="w-16 shrink-0 text-neutral-600">VIN</dt>
+            <dd className="min-w-0 flex-1 text-[17px] font-medium break-all text-gray-900">{car.vin ?? 'None'}</dd>
+          </div>
+        </dl>
       </section>
 
       <section className="space-y-4">
