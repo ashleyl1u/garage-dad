@@ -6,7 +6,7 @@ import { carLabel, clientName, errorText, formatDate } from '../lib/format'
 import { formatMoney } from '../lib/money'
 import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
-import { Plus } from '../components/Icons'
+import BottomAction from '../components/BottomAction'
 import { useGoBack } from '../lib/nav'
 import StatusBadge from '../components/StatusBadge'
 
@@ -189,14 +189,9 @@ export default function CarDetail() {
         {error && <p className={ui.errorBox}>{error}</p>}
       </section>
 
-      <div className={ui.bottomBar}>
-        <div className="mx-auto max-w-2xl">
-          <Link to={`/cars/${car.id}/tickets/new`} state={{ fromCar: true }} className={`${ui.btnPrimary} h-14 w-full gap-2`}>
-            <Plus />
-            New job for this car
-          </Link>
-        </div>
-      </div>
+      <BottomAction to={`/cars/${car.id}/tickets/new`} state={{ fromCar: true }}>
+        New job for this car
+      </BottomAction>
     </div>
   )
 }

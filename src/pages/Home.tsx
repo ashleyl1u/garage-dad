@@ -6,6 +6,7 @@ import { searchClients } from '../lib/search'
 import { carLabel, clientName, errorText, thisWeekLocal, todayLocal } from '../lib/format'
 import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
+import BottomAction from '../components/BottomAction'
 import SearchBox from '../components/SearchBox'
 import { ChevronRight, Plus } from '../components/Icons'
 
@@ -108,14 +109,7 @@ export default function Home() {
       </section>
 
       {/* Main action, at the bottom where a thumb reaches it. */}
-      <div className={ui.bottomBar}>
-        <div className="mx-auto max-w-2xl">
-          <Link to="/tickets/new" className={`${ui.btnPrimary} h-14 w-full gap-2`}>
-            <Plus />
-            New job
-          </Link>
-        </div>
-      </div>
+      <BottomAction to="/tickets/new">New job</BottomAction>
     </div>
   )
 }

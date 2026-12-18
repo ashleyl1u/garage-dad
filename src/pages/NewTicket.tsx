@@ -7,7 +7,8 @@ import { carLabel, clientName, errorText } from '../lib/format'
 import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
 import SearchBox from '../components/SearchBox'
-import { ChevronRight, Plus } from '../components/Icons'
+import { ChevronRight } from '../components/Icons'
+import BottomAction from '../components/BottomAction'
 
 // Route: /tickets/new. Step 1 picks a client; step 2 (/tickets/new?client=<id>) picks one of their cars,
 // which opens the ticket form. The step lives in the URL so the phone's back button goes back a step.
@@ -61,7 +62,7 @@ export default function NewTicket() {
         </div>
       )
     return (
-      <div className="space-y-5">
+      <div className="space-y-5 pb-28">
         <StepHeading step={2} sub={clientName(client)}>
           Which car?
         </StepHeading>
@@ -79,24 +80,17 @@ export default function NewTicket() {
             </li>
           ))}
         </ul>
-        <Link to={`/clients/${client.id}/cars/new?next=ticket`} className={`${ui.btnAdd} gap-2`}>
-          <Plus />
-          New car
-        </Link>
+        <BottomAction to={`/clients/${client.id}/cars/new?next=ticket`}>New car</BottomAction>
       </div>
     )
   }
 
   // Step 1: pick a client.
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-28">
       <StepHeading step={1}>Who is the job for?</StepHeading>
       <SearchBox value={query} onChange={setQuery} autoFocus />
-      {/* One add button, under the search box, so it is in view without scrolling however long the list. */}
-      <Link to="/clients/new?next=ticket" className={`${ui.btnAdd} gap-2`}>
-        <Plus />
-        New client
-      </Link>
+      <BottomAction to="/clients/new?next=ticket">New client</BottomAction>
 
       {clients.length === 0 && <p className={ui.muted}>No clients yet. Add the first one to log a job.</p>}
       {clients.length > 0 && results.length === 0 && (
