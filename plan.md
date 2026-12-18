@@ -12,7 +12,7 @@ Work top to bottom. Tick boxes as you go. Commit after each working step.
 - A step is done only when it builds, works by hand on a phone-sized screen, and shows errors instead of failing silently.
 
 ## Assumptions to confirm with the developer
-- Money is shown in CAD (`Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })`).
+- Money is shown in CAD (`Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })`). Confirmed (Dec 2026).
 - `job_date` is a plain date. Default it to today in the LOCAL time zone
   (`new Date().toLocaleDateString('en-CA')`). Do not use `toISOString()`, which is UTC and gives
   tomorrow's date in the evening in Toronto.
