@@ -95,8 +95,7 @@ of the checks above pass, and `CLAUDE.md` describes what actually exists.
 ## Phase 1: Tickets with parts (core of the app)
 Goal: log a job in under a minute on a phone (PRD main flow).
 
-Status (Dec 2026): all tasks below are built on `feat/phase-1-tickets` and pass `npm run build`, except the
-optional "last job" on ClientDetail (deferred to Phase 2). Boxes stay unticked until checked by hand.
+Status (Dec 2026): done and checked by hand, except the optional "last job" on ClientDetail (deferred to Phase 2).
 Differences from the text below: the UI says "job" for a ticket; edits upsert new and changed parts in one
 statement (part ids are made in the browser) instead of separate insert and update calls.
 
@@ -109,14 +108,14 @@ statement (part ids are made in the browser) instead of separate insert and upda
 | `/tickets/:id/edit` | Ticket form, editing |
 
 ### Tasks
-- [ ] Add `+ Ticket` button on Home (primary action, thumb-reachable) linking to `/tickets/new`.
-- [ ] `/tickets/new`: client search box (reuse `searchClients` from `src/lib/search.ts`),
+- [x] Add `+ Ticket` button on Home (primary action, thumb-reachable) linking to `/tickets/new`.
+- [x] `/tickets/new`: client search box (reuse `searchClients` from `src/lib/search.ts`),
       tap a client, then list their cars, tap one to continue. Include "+ New client"
       and "+ New car" shortcuts that return to this flow afterwards.
-- [ ] `src/lib/money.ts`: `formatMoney(n)`, and `parseMoney(s)` that returns `number | null`
+- [x] `src/lib/money.ts`: `formatMoney(n)`, and `parseMoney(s)` that returns `number | null`
       and rejects negatives and more than 2 decimals.
-- [ ] `src/components/StatusBadge.tsx` using `STATUS_LABELS`, with distinct colours AND text.
-- [ ] `src/pages/TicketForm.tsx` (create and edit):
+- [x] `src/components/StatusBadge.tsx` using `STATUS_LABELS`, with distinct colours AND text.
+- [x] `src/pages/TicketForm.tsx` (create and edit):
   - Fields: job name (required), status (default `complete`), total charged (optional,
     `inputMode="decimal"`), job date (default today, local), notes (textarea), parts list.
   - Parts repeater: rows of name, cost, supplier name; "Add part" button; remove row button.
@@ -124,26 +123,26 @@ statement (part ids are made in the browser) instead of separate insert and upda
   - Supplier name: offer previously used suppliers via `<datalist>` (query distinct
     `supplier_name` from `parts`).
   - Disable Save while saving. Keep all typed values on any error (FR11).
-- [ ] Saving, create: insert ticket (`.select('id').single()`), then insert parts. If the parts
+- [x] Saving, create: insert ticket (`.select('id').single()`), then insert parts. If the parts
       insert fails, delete the just-created ticket and show the error so nothing is half saved.
-- [ ] Saving, edit: update ticket; insert new parts first, then update changed parts, then delete
+- [x] Saving, edit: update ticket; insert new parts first, then update changed parts, then delete
       removed parts, so a failure never loses existing parts. Surface any error.
       (Alternative if this gets messy: a `security invoker` Postgres function that saves a ticket
       and its parts in one transaction. If you do that, put it in `schema.sql` and update the docs.)
-- [ ] `src/pages/TicketDetail.tsx`: job name, status badge, date, total charged, parts table
+- [x] `src/pages/TicketDetail.tsx`: job name, status badge, date, total charged, parts table
       (name, cost, supplier), notes, owner client and car links, Edit button, Delete button.
-- [ ] Delete ticket asks for confirmation naming the job (FR8), then returns to the car page.
+- [x] Delete ticket asks for confirmation naming the job (FR8), then returns to the car page.
       Parts delete with it (`on delete cascade` already in schema).
-- [ ] Update `src/pages/CarDetail.tsx`: replace the placeholder with the job history
+- [x] Update `src/pages/CarDetail.tsx`: replace the placeholder with the job history
       (FR6): tickets newest first (`job_date` desc, then `created_at` desc), each row showing job name,
       date, status badge, total charged and part count, linking to the ticket. Status filter chips
       (All, Quote, Scheduled, In progress, Complete). "+ Ticket" button for this car.
-- [ ] Update `src/pages/ClientDetail.tsx` only if useful: show a "last job" date per car.
-- [ ] Manual test: log a job with 0, 1 and 3 parts; edit it; change status; delete it; try empty and
+- [ ] (Deferred to Phase 2) Update `src/pages/ClientDetail.tsx` only if useful: show a "last job" date per car.
+- [x] Manual test: log a job with 0, 1 and 3 parts; edit it; change status; delete it; try empty and
       weird input (very long notes, cost "12.345", name with quotes).
-- [ ] Time a job entry on a phone-sized viewport. Target under a minute. Cut fields from the
+- [x] Time a job entry on a phone-sized viewport. Target under a minute. Cut fields from the
       default view if it is slower.
-- [ ] Commit: "Add tickets and parts".
+- [x] Commit: one commit per working step instead (see CLAUDE.md).
 
 ---
 

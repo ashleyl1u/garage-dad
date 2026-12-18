@@ -103,14 +103,14 @@ Done and checked by hand: Supabase project, schema (tables, grants, RLS), login,
 handling. Phase 0 (Dec 2026): routing, client and car screens (list, search, create, edit,
 confirmed delete), checked by hand including on a phone-sized screen and the logged-out security test.
 Archiving was dropped in favour of confirmed delete.
-Phase 1 (Dec 2026): tickets with parts, job history, new-job flow. Built and type-checked, NOT yet checked by
-hand (no phone-sized test, no failure-path test, no logged-out test on tickets and parts).
+Phase 1 (Dec 2026): tickets with parts, job history, new-job flow, checked by hand including on a phone-sized
+screen, the save failure paths and the logged-out security test on tickets and parts.
 Not built: export, PWA, deploy.
 
 ## Next steps
-Follow `plan.md` in order. Current phase: **Phase 1**, manual testing (the checks in `plan.md` Phase 1).
+Follow `plan.md` in order. Current phase: **Phase 2** (polish).
 1. Phase 0: clients and cars. Done.
-2. Phase 1: tickets with parts, and the car's job history. Built; manual testing left.
+2. Phase 1: tickets with parts, and the car's job history. Done.
 3. Phase 2: polish.
 4. Phase 3: CSV backup export and a tested restore (required before real data).
 5. Phase 4: installable on a phone (PWA).
