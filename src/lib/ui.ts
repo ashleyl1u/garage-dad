@@ -37,6 +37,10 @@ export const ui = {
   optionOff: 'bg-neutral-100 font-medium text-gray-900',
   // Dashed outline: adds something new (a client, a car, a part).
   btnAdd: `${btnBase} w-full border-2 border-dashed border-neutral-300 bg-white text-gray-900 active:bg-neutral-50`,
+  // A line under a page title that opens a related page (the job's car or client).
+  subLink: `flex min-h-11 w-fit items-center text-[17px] text-neutral-700 underline decoration-neutral-300 underline-offset-4 ${focus}`,
+  // One label-and-value line in an outlined box of facts (the job's status, date, total).
+  factRow: 'flex min-h-14 items-center justify-between gap-3 px-4',
   card: 'rounded-3xl border border-neutral-200 bg-white p-4',
   cardLink: `block ${cardBase}`,
   // A row in a list, separated by a thin line; content on the left, a chevron on the right.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import type { Car, Client, Part, Ticket } from '../lib/types'
+import type { Car, Client, Part, Ticket, TicketStatus } from '../lib/types'
 import { carLabel, clientName, formatDate, errorText } from '../lib/format'
 import { formatMoney } from '../lib/money'
 import { ui } from '../lib/ui'
@@ -11,7 +11,7 @@ import ActionsMenu from '../components/ActionsMenu'
 import ConfirmSheet from '../components/ConfirmSheet'
 import { Pencil, Trash } from '../components/Icons'
 import { useGoBack } from '../lib/nav'
-import StatusBadge from '../components/StatusBadge'
+import StatusSelect from '../components/StatusSelect'
 
 type TicketFull = Ticket & {
   parts: Part[]
@@ -29,6 +29,8 @@ export default function TicketDetail() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
+  const [savingStatus, setSavingStatus] = useState(false)
+  const [statusError, setStatusError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -60,6 +62,27 @@ export default function TicketDetail() {
       ignore = true
     }
   }, [id, reload])
+
+  // Saves a status chosen in the dropdown straight away. Shows it at once; if the save fails, puts the old one back.
+  async function changeStatus(status: TicketStatus) {
+    if (!ticket || savingStatus) return
+    const before = ticket.status
+    setTicket({ ...ticket, status })
+    setSavingStatus(true)
+    setStatusError(null)
+    let failure: string | null = null
+    try {
+      const { error } = await supabase.from('tickets').update({ status }).eq('id', ticket.id)
+      if (error) failure = error.message
+    } catch (err) {
+      failure = errorText(err)
+    }
+    setSavingStatus(false)
+    if (failure) {
+      setTicket((t) => (t ? { ...t, status: before } : t))
+      setStatusError(`Couldn't change the status: ${failure}`)
+    }
+  }
 
   // Runs when Delete job is tapped in the slide-up question.
   async function handleDelete() {
@@ -121,29 +144,38 @@ export default function TicketDetail() {
       <section className="space-y-3">
         <div>
           <h1 className={`${ui.pageTitle} break-words`}>{ticket.job_name}</h1>
-          <p className="flex flex-wrap gap-x-3">
-            <Link to={`/cars/${car.id}`} className={ui.link}>
-              {carLabel(car)}
-            </Link>
-            <Link to={`/clients/${car.clients.id}`} className={ui.link}>
-              {clientName(car.clients)}
-            </Link>
-          </p>
+          <Link to={`/cars/${car.id}`} className={ui.subLink}>
+            {carLabel(car)}
+          </Link>
+          <Link to={`/clients/${car.clients.id}`} className={ui.subLink}>
+            {clientName(car.clients)}
+          </Link>
         </div>
-        <dl className={`${ui.card} grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-base`}>
-          <dt className="text-neutral-600">Status</dt>
-          <dd>
-            <StatusBadge status={ticket.status} />
-          </dd>
-          <dt className="text-neutral-600">Date</dt>
-          <dd>{formatDate(ticket.job_date)}</dd>
-          <dt className="text-neutral-600">Total charged</dt>
-          <dd className="font-semibold">{formatMoney(ticket.total_charged)}</dd>
+        <dl className="divide-y divide-neutral-200 rounded-3xl border border-neutral-200">
+          <div className={ui.factRow}>
+            <dt className="text-neutral-600">Status</dt>
+            <dd>
+              <StatusSelect value={ticket.status} saving={savingStatus} onChange={changeStatus} />
+            </dd>
+          </div>
+          <div className={ui.factRow}>
+            <dt className="text-neutral-600">Date</dt>
+            <dd className="text-[17px] font-medium">{formatDate(ticket.job_date)}</dd>
+          </div>
+          <div className={ui.factRow}>
+            <dt className="text-neutral-600">Total charged</dt>
+            <dd className="text-[22px] font-semibold tabular-nums">{formatMoney(ticket.total_charged)}</dd>
+          </div>
         </dl>
+        {statusError && (
+          <p role="alert" className={ui.errorBox}>
+            {statusError}
+          </p>
+        )}
       </section>
 
       <section className="space-y-2">
-        <h2 className={ui.sectionTitle}>Parts</h2>
+        <h2 className={ui.sectionTitle}>Parts{ticket.parts.length > 0 && ` (${ticket.parts.length})`}</h2>
         {ticket.parts.length === 0 ? (
           <p className={ui.muted}>No parts.</p>
         ) : (
@@ -164,7 +196,7 @@ export default function TicketDetail() {
       <section className="space-y-2">
         <h2 className={ui.sectionTitle}>Notes</h2>
         {ticket.notes ? (
-          <p className={`${ui.card} break-words whitespace-pre-wrap`}>{ticket.notes}</p>
+          <p className="break-words whitespace-pre-wrap text-gray-900">{ticket.notes}</p>
         ) : (
           <p className={ui.muted}>No notes.</p>
         )}
