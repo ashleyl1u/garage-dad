@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import type { Client } from '../lib/types'
 import { cleanText, clientName } from '../lib/format'
 import { ui } from '../lib/ui'
+import { useGoBack } from '../lib/nav'
 
 type Owner = Pick<Client, 'id' | 'first_name' | 'last_name'>
 
@@ -24,6 +25,7 @@ export default function CarForm() {
   // From the new-job flow (?next=ticket): after creating, open the ticket form for the new car.
   const [searchParams] = useSearchParams()
   const toTicket = !editing && searchParams.get('next') === 'ticket'
+  const goBack = useGoBack(id ? `/cars/${id}` : `/clients/${clientId}`)
 
   const [owner, setOwner] = useState<Owner | null>(null)
   const [year, setYear] = useState('')
@@ -107,7 +109,9 @@ export default function CarForm() {
       setError(`Couldn't save: ${result.error.message}`)
       return
     }
-    navigate(toTicket ? `/cars/${result.data.id}/tickets/new` : `/cars/${result.data.id}`, { replace: true })
+    // After an edit, go back to the page it was opened from, so that page isn't in the history twice.
+    if (editing) goBack()
+    else navigate(toTicket ? `/cars/${result.data.id}/tickets/new` : `/cars/${result.data.id}`, { replace: true })
   }
 
   if (loading) return <p className={ui.muted}>Loading…</p>
@@ -184,7 +188,7 @@ export default function CarForm() {
         <button type="submit" disabled={saving} className={`${ui.btnPrimary} flex-1`}>
           {saving ? 'Saving…' : 'Save car'}
         </button>
-        <button type="button" onClick={() => navigate(-1)} className={ui.btnSecondary}>
+        <button type="button" onClick={goBack} className={ui.btnSecondary}>
           Cancel
         </button>
       </div>

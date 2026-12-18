@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { cleanText } from '../lib/format'
 import { ui } from '../lib/ui'
+import { useGoBack } from '../lib/nav'
 
 export default function ClientForm() {
   const { id } = useParams()
@@ -11,6 +12,7 @@ export default function ClientForm() {
   // From the new-job flow (/clients/new?next=ticket): after creating, go on to pick the new client's car.
   const [searchParams] = useSearchParams()
   const toTicket = !editing && searchParams.get('next') === 'ticket'
+  const goBack = useGoBack(id ? `/clients/${id}` : toTicket ? '/tickets/new' : '/')
 
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -66,7 +68,9 @@ export default function ClientForm() {
       setError(`Couldn't save: ${result.error.message}`)
       return
     }
-    navigate(toTicket ? `/tickets/new?client=${result.data.id}` : `/clients/${result.data.id}`, { replace: true })
+    // After an edit, go back to the page it was opened from, so that page isn't in the history twice.
+    if (editing) goBack()
+    else navigate(toTicket ? `/tickets/new?client=${result.data.id}` : `/clients/${result.data.id}`, { replace: true })
   }
 
   if (loading) return <p className={ui.muted}>Loading client…</p>
@@ -126,7 +130,7 @@ export default function ClientForm() {
         <button type="submit" disabled={saving} className={`${ui.btnPrimary} flex-1`}>
           {saving ? 'Saving…' : 'Save client'}
         </button>
-        <button type="button" onClick={() => navigate(-1)} className={ui.btnSecondary}>
+        <button type="button" onClick={goBack} className={ui.btnSecondary}>
           Cancel
         </button>
       </div>

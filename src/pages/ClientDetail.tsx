@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Car, Client } from '../lib/types'
 import { carLabel, clientName } from '../lib/format'
 import { ui } from '../lib/ui'
+import { useGoBack } from '../lib/nav'
 
 export default function ClientDetail() {
   const { id } = useParams()
-  const navigate = useNavigate()
+  const goBack = useGoBack('/')
   const [client, setClient] = useState<Client | null>(null)
   const [cars, setCars] = useState<Car[]>([])
   const [loading, setLoading] = useState(true)
@@ -56,7 +57,7 @@ export default function ClientDetail() {
       )
       return
     }
-    navigate('/', { replace: true })
+    goBack()
   }
 
   if (loading) return <p className={ui.muted}>Loading client…</p>

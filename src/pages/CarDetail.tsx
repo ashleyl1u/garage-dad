@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { STATUS_LABELS, type Car, type Client, type Ticket, type TicketStatus } from '../lib/types'
 import { carLabel, clientName, formatDate } from '../lib/format'
 import { formatMoney } from '../lib/money'
 import { ui } from '../lib/ui'
+import { useGoBack } from '../lib/nav'
 import StatusBadge from '../components/StatusBadge'
 
 type CarWithOwner = Car & { clients: Pick<Client, 'id' | 'first_name' | 'last_name'> }
@@ -17,8 +18,8 @@ const FILTERS: Filter[] = ['all', ...(Object.keys(STATUS_LABELS) as TicketStatus
 
 export default function CarDetail() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const [car, setCar] = useState<CarWithOwner | null>(null)
+  const goBack = useGoBack(car ? `/clients/${car.client_id}` : '/')
   const [tickets, setTickets] = useState<TicketRow[]>([])
   const [filter, setFilter] = useState<Filter>('all')
   const [loading, setLoading] = useState(true)
@@ -72,7 +73,7 @@ export default function CarDetail() {
       )
       return
     }
-    navigate(`/clients/${car.client_id}`, { replace: true })
+    goBack()
   }
 
   if (loading) return <p className={ui.muted}>Loading car…</p>

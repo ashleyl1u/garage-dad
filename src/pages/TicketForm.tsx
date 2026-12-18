@@ -5,6 +5,7 @@ import { STATUS_LABELS, type Car, type Client, type TicketStatus } from '../lib/
 import { carLabel, cleanText, clientName, todayLocal } from '../lib/format'
 import { moneyInput, parseMoney } from '../lib/money'
 import { ui } from '../lib/ui'
+import { useGoBack } from '../lib/nav'
 
 type CarInfo = Pick<Car, 'id' | 'year' | 'make' | 'model'> & {
   clients: Pick<Client, 'id' | 'first_name' | 'last_name'>
@@ -43,6 +44,7 @@ export default function TicketForm() {
   const { id, carId } = useParams()
   const editing = Boolean(id)
   const navigate = useNavigate()
+  const goBack = useGoBack(id ? `/tickets/${id}` : `/cars/${carId}`)
 
   const [car, setCar] = useState<CarInfo | null>(null)
   const [jobName, setJobName] = useState('')
@@ -237,7 +239,9 @@ export default function TicketForm() {
       setError(result.error)
       return
     }
-    navigate(`/tickets/${result.id}`, { replace: true })
+    // After an edit, go back to the page it was opened from, so that page isn't in the history twice.
+    if (editing) goBack()
+    else navigate(`/tickets/${result.id}`, { replace: true })
   }
 
   if (loading) return <p className={ui.muted}>Loading…</p>
@@ -405,7 +409,7 @@ export default function TicketForm() {
         <button type="submit" disabled={saving} className={`${ui.btnPrimary} flex-1`}>
           {saving ? 'Saving…' : 'Save job'}
         </button>
-        <button type="button" onClick={() => navigate(-1)} className={ui.btnSecondary}>
+        <button type="button" onClick={goBack} className={ui.btnSecondary}>
           Cancel
         </button>
       </div>

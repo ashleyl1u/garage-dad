@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Car, Client, Part, Ticket } from '../lib/types'
 import { carLabel, clientName, formatDate } from '../lib/format'
 import { formatMoney } from '../lib/money'
 import { ui } from '../lib/ui'
+import { useGoBack } from '../lib/nav'
 import StatusBadge from '../components/StatusBadge'
 
 type TicketFull = Ticket & {
@@ -14,8 +15,8 @@ type TicketFull = Ticket & {
 
 export default function TicketDetail() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const [ticket, setTicket] = useState<TicketFull | null>(null)
+  const goBack = useGoBack(ticket ? `/cars/${ticket.car_id}` : '/')
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -59,7 +60,7 @@ export default function TicketDetail() {
       setError(`Couldn't delete: ${error.message}`)
       return
     }
-    navigate(`/cars/${ticket.car_id}`, { replace: true })
+    goBack()
   }
 
   if (loading) return <p className={ui.muted}>Loading job…</p>
