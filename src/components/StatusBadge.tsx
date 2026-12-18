@@ -5,7 +5,7 @@ import { statusBadge } from '../lib/ui'
 export default function StatusBadge({ status }: { status: TicketStatus }) {
   return (
     <span
-      className={`inline-block rounded-full border px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${statusBadge[status]}`}
+      className={`inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${statusBadge[status]}`}
     >
       {STATUS_LABELS[status]}
     </span>

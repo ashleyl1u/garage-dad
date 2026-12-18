@@ -292,11 +292,11 @@ export default function TicketForm() {
       <div className="space-y-2">
         <h1 className={ui.pageTitle}>{editing ? 'Edit job' : 'New job'}</h1>
         {/* Which car this job is for, so it can't be logged against the wrong one. */}
-        <div className="flex flex-col items-start rounded-lg bg-navy px-4 py-2 text-white">
-          <Link to={`/cars/${car.id}`} className={`${ui.linkOnDark} text-xl font-semibold underline-offset-4`}>
+        <div className={`${ui.card} flex flex-col items-start`}>
+          <Link to={`/cars/${car.id}`} className={`${ui.link} text-xl font-semibold underline-offset-4`}>
             {carLabel(car)}
           </Link>
-          <Link to={`/clients/${car.clients.id}`} className={`${ui.linkOnDark} underline-offset-4`}>
+          <Link to={`/clients/${car.clients.id}`} className={`${ui.link} underline-offset-4`}>
             {clientName(car.clients)}
           </Link>
         </div>

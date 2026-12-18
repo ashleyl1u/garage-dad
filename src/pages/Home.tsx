@@ -12,6 +12,17 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [reload, setReload] = useState(0)
+  const [signOutError, setSignOutError] = useState<string | null>(null)
+
+  async function signOut() {
+    setSignOutError(null)
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) setSignOutError(error.message)
+    } catch (err) {
+      setSignOutError(errorText(err))
+    }
+  }
 
   // One query for all clients and their cars; search filters in the browser (fine under ~500 clients).
   useEffect(() => {
@@ -41,6 +52,13 @@ export default function Home() {
 
   return (
     <div className="space-y-4 pb-24">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-semibold text-neutral-600">Garage Tracker</p>
+        <button type="button" onClick={signOut} className={ui.btnSecondary}>
+          Sign out
+        </button>
+      </div>
+      {signOutError && <p className={ui.errorBox}>Couldn't sign out: {signOutError}</p>}
       <div className="flex items-center justify-between gap-3">
         <h1 className={ui.pageTitle}>Clients</h1>
         <Link to="/clients/new" className={ui.btnSecondary}>

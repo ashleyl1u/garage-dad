@@ -1,51 +1,41 @@
-import { useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { Outlet, matchPath, useLocation } from 'react-router-dom'
 import { useGoBack } from '../lib/nav'
-import { errorText } from '../lib/format'
 import { ui } from '../lib/ui'
+import { ChevronLeft } from './Icons'
+
+// The name shown in the header for each route. Checked in order, so /clients/new comes before /clients/:id.
+const TITLES: [string, string][] = [
+  ['/clients/new', 'New client'],
+  ['/clients/:id/edit', 'Edit client'],
+  ['/clients/:clientId/cars/new', 'New car'],
+  ['/clients/:id', 'Client'],
+  ['/cars/:id/edit', 'Edit car'],
+  ['/cars/:carId/tickets/new', 'New job'],
+  ['/cars/:id', 'Car'],
+  ['/tickets/new', 'New job'],
+  ['/tickets/:id/edit', 'Edit job'],
+  ['/tickets/:id', 'Job'],
+]
 
 export default function Layout() {
   const { pathname } = useLocation()
   // Installed on a phone's home screen there is no browser back button, so the header has one.
   const goBack = useGoBack('/')
   const isHome = pathname === '/'
-  const [signOutError, setSignOutError] = useState<string | null>(null)
-
-  async function signOut() {
-    setSignOutError(null)
-    try {
-      const { error } = await supabase.auth.signOut()
-      if (error) setSignOutError(error.message)
-    } catch (err) {
-      setSignOutError(errorText(err))
-    }
-  }
+  const title = TITLES.find(([pattern]) => matchPath(pattern, pathname))?.[1] ?? 'Not found'
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl">
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-airy bg-mist px-4 py-2">
-        {!isHome && (
-          <button
-            type="button"
-            onClick={goBack}
-            className="-ml-2 min-h-11 min-w-11 rounded-lg px-2 text-base font-medium text-navy"
-          >
-            ‹ Back
+      {/* Home has its own top area (app name and Sign out). */}
+      {!isHome && (
+        <header className="sticky top-0 z-10 grid grid-cols-[3rem_1fr_3rem] items-center bg-white px-5 py-2">
+          <button type="button" onClick={goBack} aria-label="Back" className={ui.btnIcon}>
+            <ChevronLeft />
           </button>
-        )}
-        <Link to="/" className="flex min-h-11 min-w-0 flex-1 items-center truncate text-lg font-semibold text-navy">
-          Garage Tracker
-        </Link>
-        <button
-          onClick={signOut}
-          className="min-h-11 shrink-0 rounded-lg border border-airy bg-white px-4 text-sm font-medium text-navy"
-        >
-          Sign out
-        </button>
-      </header>
-      <main className="p-4">
-        {signOutError && <p className={`${ui.errorBox} mb-4`}>Couldn't sign out: {signOutError}</p>}
+          <p className="truncate text-center text-[17px] font-semibold text-gray-900">{title}</p>
+        </header>
+      )}
+      <main className="px-5 pt-3 pb-8">
         <Outlet />
       </main>
     </div>

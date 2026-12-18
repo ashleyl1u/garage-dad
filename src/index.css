@@ -1,9 +1,1 @@
 @import "tailwindcss";
-
-/* Colour palette: used as bg-navy, text-steel, border-airy, bg-mist and so on. */
-@theme {
-  --color-navy: #1a3e62;  /* Deep navy: main buttons, headings, links, the car strip */
-  --color-steel: #3e6c9f; /* Steel blue: focus ring, arrows */
-  --color-airy: #7baacd;  /* Airy blue: borders, dashed add buttons */
-  --color-mist: #e0ebf5;  /* Soft mist: page background, header, bottom bar, pressed rows */
-}

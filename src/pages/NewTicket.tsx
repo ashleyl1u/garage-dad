@@ -65,7 +65,7 @@ export default function NewTicket() {
         <ul className="space-y-2">
           {client.cars.map((car) => (
             <li key={car.id}>
-              <Link to={`/cars/${car.id}/tickets/new`} className={ui.pickRow}>
+              <Link to={`/cars/${car.id}/tickets/new`} className={ui.listRow}>
                 <span className="min-w-0 flex-1">
                   <span className="block text-lg font-semibold">{carLabel(car)}</span>
                   {car.vin && <span className="block text-sm break-all text-gray-700">VIN {car.vin}</span>}
@@ -111,7 +111,7 @@ export default function NewTicket() {
       <ul className="space-y-2">
         {results.map((c) => (
           <li key={c.id}>
-            <button type="button" onClick={() => setSearchParams({ client: c.id })} className={ui.pickRow}>
+            <button type="button" onClick={() => setSearchParams({ client: c.id })} className={ui.listRow}>
               <span className="min-w-0 flex-1">
                 <span className="block text-lg font-semibold">{clientName(c)}</span>
                 {c.phone && <span className="block text-sm text-gray-700">{c.phone}</span>}

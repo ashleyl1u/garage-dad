@@ -153,7 +153,7 @@ export default function CarDetail() {
             const date = dateParts(t.job_date)
             return (
               <li key={t.id}>
-                <Link to={`/tickets/${t.id}`} className={ui.jobRow}>
+                <Link to={`/tickets/${t.id}`} className={`${ui.cardLink} grid grid-cols-[3.5rem_1fr_auto] gap-3`}>
                   <span className="text-center leading-tight">
                     <span className="block font-semibold whitespace-nowrap">{date.day}</span>
                     <span className="block text-sm text-gray-700">{date.year}</span>
