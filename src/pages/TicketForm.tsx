@@ -188,7 +188,7 @@ export default function TicketForm() {
       setError(result.error)
       return
     }
-    navigate(`/cars/${car.id}`, { replace: true })
+    navigate(`/tickets/${result.id}`, { replace: true })
   }
 
   if (loading) return <p className={ui.muted}>Loading…</p>
