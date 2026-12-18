@@ -85,12 +85,7 @@ export default function NewTicket() {
   // Step 1: pick a client.
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <StepHeading step={1}>Pick the client</StepHeading>
-        <Link to="/clients/new?next=ticket" className={`${ui.btnSecondary} shrink-0`}>
-          + New client
-        </Link>
-      </div>
+      <StepHeading step={1}>Pick the client</StepHeading>
       <label className="block">
         <span className="sr-only">Search clients</span>
         <input
@@ -103,6 +98,10 @@ export default function NewTicket() {
           autoFocus
         />
       </label>
+      {/* One add button, under the search box, so it is in view without scrolling however long the list. */}
+      <Link to="/clients/new?next=ticket" className={ui.btnAdd}>
+        + New client
+      </Link>
 
       {clients.length === 0 && <p className={ui.muted}>No clients yet. Add the first one to log a job.</p>}
       {clients.length > 0 && results.length === 0 && (
@@ -125,9 +124,6 @@ export default function NewTicket() {
           </li>
         ))}
       </ul>
-      <Link to="/clients/new?next=ticket" className={ui.btnAdd}>
-        + New client
-      </Link>
     </div>
   )
 }
