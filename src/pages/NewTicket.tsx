@@ -142,7 +142,7 @@ function StepHeading({ step, children }: { step: 1 | 2; children: ReactNode }) {
 
 function Chevron() {
   return (
-    <span aria-hidden="true" className="shrink-0 text-2xl leading-none text-gray-500">
+    <span aria-hidden="true" className="shrink-0 text-2xl leading-none text-steel">
       ›
     </span>
   )

@@ -133,7 +133,7 @@ export default function TicketDetail() {
         {ticket.parts.length === 0 ? (
           <p className={ui.muted}>No parts.</p>
         ) : (
-          <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
+          <ul className="divide-y divide-airy rounded-lg border border-airy bg-white">
             {ticket.parts.map((p) => (
               <li key={p.id} className="flex items-start justify-between gap-3 p-3">
                 <span className="min-w-0">

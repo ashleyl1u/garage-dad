@@ -24,22 +24,22 @@ export default function Layout() {
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl">
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-gray-200 bg-gray-50 px-4 py-2">
+      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-airy bg-mist px-4 py-2">
         {!isHome && (
           <button
             type="button"
             onClick={goBack}
-            className="-ml-2 min-h-11 min-w-11 rounded-lg px-2 text-base font-medium"
+            className="-ml-2 min-h-11 min-w-11 rounded-lg px-2 text-base font-medium text-navy"
           >
             ‹ Back
           </button>
         )}
-        <Link to="/" className="flex min-h-11 min-w-0 flex-1 items-center truncate text-lg font-semibold">
+        <Link to="/" className="flex min-h-11 min-w-0 flex-1 items-center truncate text-lg font-semibold text-navy">
           Garage Tracker
         </Link>
         <button
           onClick={signOut}
-          className="min-h-11 shrink-0 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium"
+          className="min-h-11 shrink-0 rounded-lg border border-airy bg-white px-4 text-sm font-medium text-navy"
         >
           Sign out
         </button>

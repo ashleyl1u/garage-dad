@@ -24,7 +24,7 @@ function NotFound() {
 
 export default function App() {
   const { session, loading } = useAuth()
-  if (loading) return <p className="p-6 text-gray-500">Loading…</p>
+  if (loading) return <p className="p-6 text-gray-700">Loading…</p>
   // Signed out: show Login at any URL. After sign-in the URL is unchanged, so deep links still work.
   if (!session) return <Login />
   return (

@@ -138,7 +138,7 @@ export default function CarDetail() {
                 aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
                 className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap ${
-                  filter === f ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'
+                  filter === f ? 'border-navy bg-navy text-white' : 'border-airy bg-white text-gray-900'
                 }`}
               >
                 {f === 'all' ? 'All' : STATUS_LABELS[f]} ({countFor(f)})
@@ -176,7 +176,7 @@ export default function CarDetail() {
       </section>
 
       {/* Deleting a car is rare, so it sits at the end, away from the job list. */}
-      <section className="space-y-2 border-t border-gray-300 pt-4">
+      <section className="space-y-2 border-t border-airy pt-4">
         <button onClick={handleDelete} disabled={deleting || hasTickets} className={`${ui.btnDanger} w-full`}>
           {deleting ? 'Deleting…' : 'Delete car'}
         </button>
