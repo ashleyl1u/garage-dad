@@ -21,19 +21,71 @@ Work top to bottom. Tick boxes as you go. Commit after each working step.
 
 ---
 
-## Phase 0: Verify what exists (do this first)
-Client and car screens were written without ever being run.
+## Phase 0: Verify the skeleton, then build clients and cars
+Current state: the login skeleton only (login, a home page with a temporary database check, row types,
+`schema.sql`). The client and car screens were removed and are rebuilt here, with the same file names that
+later phases refer to. Nothing in this phase has been run yet, so test as you go.
 
-- [ ] `npm install`, then `npm run build`. Fix every type error.
-- [ ] `npm run dev`. Sign in with the test user.
-- [ ] Manual test with made-up data: add a client (with and without phone), add a car (with and
-      without year/VIN), edit both, archive and unarchive both, toggle "show archived".
-- [ ] Search on Home: by first name, last name, partial phone digits ("416555"), VIN, make, model.
-- [ ] Reload on a deep URL (e.g. `/cars/<id>`) works in dev.
-- [ ] Failed save keeps typed values and shows the error (turn Wi-Fi off, press Save).
+### 0a. Verify the skeleton
+- [ ] `npm install`, then `npm run build`. It must pass before any new code.
+- [ ] Fill in `.env` (copy `.env.example`; public key only). `npm run dev`, sign in with the test user.
+- [ ] Home shows "Database connected. Clients: 0".
+- [ ] A wrong password shows an error. Sign out returns to the login page.
+- [ ] `git status`: `.env` must not appear. Check the untracked `.claude/` folder before committing it:
+      share project skills if you want, but never commit local settings (e.g. `settings.local.json`).
+
+### 0b. Plan first (plan mode)
+- [ ] Start in plan mode. Read `CLAUDE.md`, `docs/PRD.md` and this file. Propose the files, routes and
+      search approach below, and wait for approval. Reject anything that adds a dependency other than
+      `react-router-dom`, or changes `schema.sql`.
+
+| Route | File | Purpose |
+| --- | --- | --- |
+| `/` | `src/pages/Home.tsx` | Client list, one search box, `+ Client` button, show-archived toggle |
+| `/clients/new`, `/clients/:id/edit` | `src/pages/ClientForm.tsx` | Create and edit a client |
+| `/clients/:id` | `src/pages/ClientDetail.tsx` | Name, tap-to-call phone, edit, archive, the client's cars, `+ Car` |
+| `/clients/:clientId/cars/new`, `/cars/:id/edit` | `src/pages/CarForm.tsx` | Create and edit a car |
+| `/cars/:id` | `src/pages/CarDetail.tsx` | Car details, edit, archive, and a "Job history" placeholder for Phase 1 |
+
+### 0c. Build (one commit per bullet group)
+- [ ] **Plumbing:** add `react-router-dom`; add `public/_redirects` containing `/* /index.html 200`
+      (needed for deep links on Cloudflare Pages); add `src/components/Layout.tsx` (title linking home,
+      sign-out button, page outlet); set up the routes in `src/App.tsx` behind the existing login gate;
+      replace the temporary database check on Home.
+- [ ] **Shared helpers:**
+  - `src/lib/format.ts`: `clientName()` and `carLabel()` (year make model, skipping empty parts).
+  - `src/lib/ui.ts`: shared Tailwind class names for inputs, buttons and cards (tap targets at least 44px).
+  - `src/lib/search.ts`: a pure function that filters clients by every typed word across first name,
+    last name, phone (also digits only, so "416555" matches "(416) 555-1234"), and each car's VIN,
+    make and model. Archived clients are excluded unless the toggle is on.
+- [ ] **Clients:** list with search, create/edit form, detail page, archive and unarchive.
+- [ ] **Cars:** create/edit form, detail page, archive and unarchive. A car belongs to exactly one client.
+
+Rules for this phase:
+- Never send `user_id`. The database fills it from the logged-in user.
+- Trim all text. Store an empty phone or VIN as `null`. Uppercase the VIN. Year is 1900 to 2100 or empty.
+- Archive instead of delete. Archived items are hidden by default.
+- Every Supabase call handles `error`, shows it, and keeps what the user typed (FR11).
+- Every screen has loading and empty states.
+- Home loads all clients with their cars in one query and filters in the browser. That is fine while
+  clients stay under about 500 (the API returns at most 1000 rows per request).
+- Follow the UI rules in `CLAUDE.md`: phone first, plain and fast. If the `frontend-design` plugin is
+  installed, tell it the garage-tool constraints so it does not over-style.
+
+### 0d. Verify (manual, made-up data only)
+- [ ] Add a client with and without a phone. Add a car with and without year and VIN. Edit both.
+- [ ] Archive and unarchive a client and a car. Toggle "show archived" on Home and on the client page.
+- [ ] Search by first name, last name, partial phone digits, VIN, make, model, and two words together.
+- [ ] A deep URL such as `/cars/<id>` loads after a browser reload.
+- [ ] Turn Wi-Fi off and press Save: the error shows and the typed values stay.
+- [ ] Check it at about 375px wide, and once on a real phone.
 - [ ] Security check: with one client in the table, run the logged-out `curl` against
       `/rest/v1/clients?select=*` using only the anon key. Expect a permission error or `[]`, never data.
-- [ ] Commit: "Verify client and car screens".
+- [ ] `npm run build` passes.
+- [ ] Update `CLAUDE.md` (Layout, Status, Next steps) so it matches the code, then commit.
+
+Done when: you can add, find, edit and archive a client and their cars on a phone-sized screen, all
+of the checks above pass, and `CLAUDE.md` describes what actually exists.
 
 ---
 
