@@ -39,6 +39,7 @@ export default function App() {
           <Route path="cars/:id/edit" element={<CarForm key="edit" />} />
           <Route path="cars/:carId/tickets/new" element={<TicketForm key="new" />} />
           <Route path="tickets/:id" element={<TicketDetail />} />
+          <Route path="tickets/:id/edit" element={<TicketForm key="edit" />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

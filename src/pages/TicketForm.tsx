@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { STATUS_LABELS, type Car, type Client, type TicketStatus } from '../lib/types'
 import { carLabel, cleanText, clientName, todayLocal } from '../lib/format'
-import { parseMoney } from '../lib/money'
+import { moneyInput, parseMoney } from '../lib/money'
 import { ui } from '../lib/ui'
 
 type CarInfo = Pick<Car, 'id' | 'year' | 'make' | 'model'> & {
@@ -65,22 +65,48 @@ export default function TicketForm() {
 
   useEffect(() => {
     let ignore = false
-    supabase
-      .from('cars')
-      .select('id, year, make, model, clients(id, first_name, last_name)')
-      .eq('id', carId ?? '')
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (ignore) return
-        if (error) setLoadError(error.message)
-        else if (!data) setNotFound(true)
-        else setCar(data as unknown as CarInfo)
-        setLoading(false)
-      })
+    const carFields = 'id, year, make, model, clients(id, first_name, last_name)'
+    const load = id
+      ? supabase
+          .from('tickets')
+          .select(`job_name, status, total_charged, job_date, notes, parts(id, name, cost, supplier_name), cars(${carFields})`)
+          .eq('id', id)
+          .order('created_at', { referencedTable: 'parts' })
+          .maybeSingle()
+          .then(({ data, error }) => {
+            if (ignore) return
+            if (error) return setLoadError(error.message)
+            if (!data) return setNotFound(true)
+            const t = data as unknown as TicketValues & { parts: PartValues[]; cars: CarInfo }
+            setCar(t.cars)
+            setJobName(t.job_name)
+            setStatus(t.status)
+            setTotal(moneyInput(t.total_charged))
+            setJobDate(t.job_date)
+            setNotes(t.notes ?? '')
+            savedParts.current = new Map(t.parts.map((p) => [p.id, p]))
+            setParts(
+              t.parts.map((p) => ({ id: p.id, name: p.name, cost: moneyInput(p.cost), supplier: p.supplier_name ?? '' })),
+            )
+          })
+      : supabase
+          .from('cars')
+          .select(carFields)
+          .eq('id', carId ?? '')
+          .maybeSingle()
+          .then(({ data, error }) => {
+            if (ignore) return
+            if (error) return setLoadError(error.message)
+            if (!data) return setNotFound(true)
+            setCar(data as unknown as CarInfo)
+          })
+    load.then(() => {
+      if (!ignore) setLoading(false)
+    })
     return () => {
       ignore = true
     }
-  }, [carId])
+  }, [id, carId])
 
   function updatePart(rowId: string, field: keyof Omit<PartRow, 'id'>, value: string) {
     setParts((rows) => rows.map((r) => (r.id === rowId ? { ...r, [field]: value } : r)))
