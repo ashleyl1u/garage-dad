@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { ClientWithCars } from '../lib/types'
 import { searchClients } from '../lib/search'
-import { carLabel, clientName, errorText } from '../lib/format'
+import { carLabel, clientName, errorText, thisWeekLocal, todayLocal } from '../lib/format'
 import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
+import SearchBox from '../components/SearchBox'
+import { ChevronRight, Plus } from '../components/Icons'
 
 export default function Home() {
   const [clients, setClients] = useState<ClientWithCars[] | null>(null)
@@ -51,7 +53,7 @@ export default function Home() {
   const results = useMemo(() => (clients ? searchClients(clients, query) : []), [clients, query])
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-5 pb-28">
       <div className="flex items-center justify-between gap-3">
         <p className="font-semibold text-neutral-600">Garage Tracker</p>
         <button type="button" onClick={signOut} className={ui.btnSecondary}>
@@ -59,59 +61,114 @@ export default function Home() {
         </button>
       </div>
       {signOutError && <p className={ui.errorBox}>Couldn't sign out: {signOutError}</p>}
-      <div className="flex items-center justify-between gap-3">
-        <h1 className={ui.pageTitle}>Clients</h1>
-        <Link to="/clients/new" className={ui.btnSecondary}>
-          + Client
+
+      <h1 className="text-[2rem] leading-tight font-semibold tracking-tight text-gray-900">
+        Find a client
+        <span className="block text-neutral-500">or log a job.</span>
+      </h1>
+
+      <div className="flex items-center gap-3">
+        <SearchBox value={query} onChange={setQuery} />
+        <Link to="/clients/new" aria-label="New client" className={ui.btnIconPrimary}>
+          <Plus className="size-6" />
         </Link>
       </div>
 
-      <label className="block">
-        <span className="sr-only">Search clients</span>
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Name, phone, VIN, make or model"
-          className={ui.input}
-          autoComplete="off"
-        />
-      </label>
+      <JobCounts />
 
-      {error && <LoadError message={`Couldn't load clients: ${error}`} onRetry={() => setReload((n) => n + 1)} />}
+      <section>
+        <div className="flex items-baseline justify-between pb-2">
+          <h2 className={ui.sectionTitle}>Clients</h2>
+          {clients && clients.length > 0 && <span className="text-neutral-600">{clients.length}</span>}
+        </div>
 
-      {!clients && !error && <p className={ui.muted}>Loading clients…</p>}
+        {error && <LoadError message={`Couldn't load clients: ${error}`} onRetry={() => setReload((n) => n + 1)} />}
+        {!clients && !error && <p className={ui.muted}>Loading clients…</p>}
+        {clients && clients.length === 0 && <p className={ui.muted}>No clients yet. Tap + to add the first one.</p>}
+        {clients && clients.length > 0 && results.length === 0 && (
+          <p className={ui.muted}>No clients match "{query.trim()}".</p>
+        )}
 
-      {clients && clients.length === 0 && (
-        <p className={ui.muted}>No clients yet. Tap "+ Client" to add the first one.</p>
-      )}
-
-      {clients && clients.length > 0 && results.length === 0 && (
-        <p className={ui.muted}>No clients match "{query.trim()}".</p>
-      )}
-
-      <ul className="space-y-2">
-        {results.map((c) => (
-          <li key={c.id}>
-            <Link to={`/clients/${c.id}`} className={ui.cardLink}>
-              <span className="block font-semibold">{clientName(c)}</span>
-              {c.phone && <span className="block text-sm text-gray-700">{c.phone}</span>}
-              {c.cars.length > 0 && (
-                <span className="mt-1 block text-sm text-gray-600">
-                  {c.cars.map((car) => carLabel(car)).join(', ')}
+        <ul>
+          {results.map((c) => (
+            <li key={c.id}>
+              <Link to={`/clients/${c.id}`} className={ui.listRow}>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-semibold text-gray-900">{clientName(c)}</span>
+                  {c.phone && <span className="block text-sm text-neutral-600">{c.phone}</span>}
+                  {c.cars.length > 0 && (
+                    <span className="block text-sm text-neutral-600">{c.cars.map((car) => carLabel(car)).join(', ')}</span>
+                  )}
                 </span>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
+                <ChevronRight className="size-5 shrink-0 text-neutral-400" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {/* Main action, at the bottom where a thumb reaches it. */}
       <div className={ui.bottomBar}>
-        <Link to="/tickets/new" className={`${ui.btnPrimary} mx-auto flex w-full max-w-2xl`}>
-          + New job
-        </Link>
+        <div className="mx-auto max-w-2xl">
+          <Link to="/tickets/new" className={`${ui.btnPrimary} h-14 w-full gap-2`}>
+            <Plus />
+            New job
+          </Link>
+        </div>
       </div>
+    </div>
+  )
+}
+
+/** Two cards: jobs dated today and jobs dated this week (Monday to Sunday), any status. */
+function JobCounts() {
+  const [counts, setCounts] = useState<{ today: number; week: number } | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [reload, setReload] = useState(0)
+
+  useEffect(() => {
+    let ignore = false
+    setFailed(false)
+    const week = thisWeekLocal()
+    // head: true asks only for the number of rows, not the rows themselves.
+    const count = () => supabase.from('tickets').select('id', { count: 'exact', head: true })
+    Promise.all([count().eq('job_date', todayLocal()), count().gte('job_date', week.start).lte('job_date', week.end)])
+      .then(([today, thisWeek]) => {
+        if (ignore) return
+        if (today.error || thisWeek.error) setFailed(true)
+        else setCounts({ today: today.count ?? 0, week: thisWeek.count ?? 0 })
+      })
+      .catch(() => {
+        if (!ignore) setFailed(true)
+      })
+    return () => {
+      ignore = true
+    }
+  }, [reload])
+
+  if (failed)
+    return (
+      <div className={`${ui.errorBox} flex items-center justify-between gap-3`}>
+        <span>Couldn't load the job counts.</span>
+        <button type="button" onClick={() => setReload((n) => n + 1)} className={ui.btnSecondary}>
+          Try again
+        </button>
+      </div>
+    )
+
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <CountCard value={counts?.today} label="Jobs today" />
+      <CountCard value={counts?.week} label="Jobs this week" />
+    </div>
+  )
+}
+
+function CountCard({ value, label }: { value: number | undefined; label: string }) {
+  return (
+    <div className={ui.card}>
+      <p className="text-3xl font-semibold tracking-tight text-gray-900 tabular-nums">{value ?? '…'}</p>
+      <p className="text-sm text-neutral-600">{label}</p>
     </div>
   )
 }

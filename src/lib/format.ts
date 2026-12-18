@@ -42,3 +42,16 @@ export function dateParts(isoDate: string): { day: string; year: string } {
     year: String(y),
   }
 }
+
+/** Local date as YYYY-MM-DD (never UTC). */
+function localIso(d: Date): string {
+  return d.toLocaleDateString('en-CA')
+}
+
+/** This week, Monday to Sunday, in local time, as YYYY-MM-DD dates. */
+export function thisWeekLocal(today = new Date()): { start: string; end: string } {
+  const sinceMonday = (today.getDay() + 6) % 7 // Sunday is 6 days after Monday
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - sinceMonday)
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6)
+  return { start: localIso(start), end: localIso(end) }
+}
