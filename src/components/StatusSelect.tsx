@@ -12,10 +12,9 @@ const ORDER: TicketStatus[] = ['quote', 'scheduled', 'in_progress', 'complete']
  */
 export default function StatusSelect(props: {
   value: TicketStatus
-  saving: boolean
   onChange: (status: TicketStatus) => void
 }) {
-  const { value, saving, onChange } = props
+  const { value, onChange } = props
   const [open, setOpen] = useState(false)
   const listId = useId()
 
@@ -34,9 +33,8 @@ export default function StatusSelect(props: {
         aria-expanded={open}
         aria-controls={listId}
         aria-label={`Status: ${STATUS_LABELS[value]}. Change status`}
-        disabled={saving}
         onClick={() => setOpen((o) => !o)}
-        className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-full pr-1 pl-2 text-neutral-600 focus-visible:outline-2 focus-visible:outline-black disabled:opacity-50"
+        className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-full pr-1 pl-2 text-neutral-600 focus-visible:outline-2 focus-visible:outline-black"
       >
         <StatusBadge status={value} />
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="size-4">

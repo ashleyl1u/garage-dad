@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import type { Car, Client, Part, Ticket, TicketStatus } from '../lib/types'
+import type { Car, Client, Part, Ticket } from '../lib/types'
 import { carLabel, clientName, formatDate, errorText } from '../lib/format'
 import { formatMoney } from '../lib/money'
 import { ui } from '../lib/ui'
@@ -29,8 +29,7 @@ export default function TicketDetail() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
-  const [savingStatus, setSavingStatus] = useState(false)
-  const [statusError, setStatusError] = useState<string | null>(null)
+  const [fieldError, setFieldError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -63,26 +62,55 @@ export default function TicketDetail() {
     }
   }, [id, reload])
 
-  // Saves a status chosen in the dropdown straight away. Shows it at once; if the save fails, puts the old one back.
-  async function changeStatus(status: TicketStatus) {
-    if (!ticket || savingStatus) return
-    const before = ticket.status
-    setTicket({ ...ticket, status })
-    setSavingStatus(true)
-    setStatusError(null)
-    let failure: string | null = null
-    try {
-      const { error } = await supabase.from('tickets').update({ status }).eq('id', ticket.id)
-      if (error) failure = error.message
-    } catch (err) {
-      failure = errorText(err)
-    }
-    setSavingStatus(false)
-    if (failure) {
-      setTicket((t) => (t ? { ...t, status: before } : t))
-      setStatusError(`Couldn't change the status: ${failure}`)
-    }
+  // The status and date as last saved, to put back if a later save fails.
+  const saved = useRef<Pick<Ticket, 'status' | 'job_date'> | null>(null)
+  // Saves run one after another, in the order they were made.
+  const queue = useRef<Promise<void>>(Promise.resolve())
+
+  useEffect(() => {
+    if (ticket && !saved.current) saved.current = { status: ticket.status, job_date: ticket.job_date }
+  }, [ticket])
+
+  // Saves a status or date changed on this page straight away. Shows it at once; if the save fails, puts the
+  // last saved value back and says so.
+  function saveField(patch: Pick<Ticket, 'status'> | Pick<Ticket, 'job_date'>) {
+    if (!ticket) return
+    const ticketId = ticket.id
+    setTicket((t) => (t ? { ...t, ...patch } : t))
+    setFieldError(null)
+    queue.current = queue.current.then(async () => {
+      let failure: string | null = null
+      try {
+        const { error } = await supabase.from('tickets').update(patch).eq('id', ticketId)
+        if (error) failure = error.message
+      } catch (err) {
+        failure = errorText(err)
+      }
+      if (failure) {
+        const back = 'status' in patch ? { status: saved.current!.status } : { job_date: saved.current!.job_date }
+        setTicket((t) => (t ? { ...t, ...back } : t))
+        setFieldError(`Couldn't save the ${'status' in patch ? 'status' : 'date'}: ${failure}`)
+      } else {
+        saved.current = { ...saved.current!, ...patch }
+      }
+    })
   }
+
+  // The date as it is being typed or picked. It is saved once it is a whole date, shortly after the last change
+  // or when the field is left, so a half-typed date (year "0002") is never saved.
+  const [dateDraft, setDateDraft] = useState<string | null>(null)
+  const dateTimer = useRef<number | undefined>(undefined)
+  const ticketRef = useRef(ticket)
+  ticketRef.current = ticket
+
+  function commitDate(value: string | null) {
+    window.clearTimeout(dateTimer.current)
+    const t = ticketRef.current
+    if (!t || !value || !isWholeDate(value) || value === t.job_date) return
+    saveField({ job_date: value })
+  }
+
+  useEffect(() => () => window.clearTimeout(dateTimer.current), [])
 
   // Runs when Delete job is tapped in the slide-up question.
   async function handleDelete() {
@@ -144,32 +172,50 @@ export default function TicketDetail() {
       <section className="space-y-3">
         <div>
           <h1 className={`${ui.pageTitle} break-words`}>{ticket.job_name}</h1>
-          <Link to={`/cars/${car.id}`} className={ui.subLink}>
-            {carLabel(car)}
-          </Link>
-          <Link to={`/clients/${car.clients.id}`} className={ui.subLink}>
-            {clientName(car.clients)}
-          </Link>
+          <p className="mt-1.5 text-[17px] text-neutral-700">{carLabel(car)}</p>
+          <p className="text-[17px] text-neutral-700">{clientName(car.clients)}</p>
         </div>
         <dl className="divide-y divide-neutral-200 rounded-3xl border border-neutral-200">
           <div className={ui.factRow}>
             <dt className="text-neutral-600">Status</dt>
             <dd>
-              <StatusSelect value={ticket.status} saving={savingStatus} onChange={changeStatus} />
+              <StatusSelect value={ticket.status} onChange={(status) => saveField({ status })} />
             </dd>
           </div>
           <div className={ui.factRow}>
-            <dt className="text-neutral-600">Date</dt>
-            <dd className="text-[17px] font-medium">{formatDate(ticket.job_date)}</dd>
+            <dt>
+              <label htmlFor="job-date" className="text-neutral-600">
+                Date
+              </label>
+            </dt>
+            <dd>
+              {/* Grey means it can be changed: tapping opens the phone's date picker, and a new date saves straight away. */}
+              <input
+                id="job-date"
+                type="date"
+                value={dateDraft ?? ticket.job_date}
+                onChange={(e) => {
+                  const value = e.target.value
+                  setDateDraft(value)
+                  window.clearTimeout(dateTimer.current)
+                  if (isWholeDate(value)) dateTimer.current = window.setTimeout(() => commitDate(value), 800)
+                }}
+                onBlur={() => {
+                  commitDate(dateDraft)
+                  setDateDraft(null)
+                }}
+                className={ui.inlineDate}
+              />
+            </dd>
           </div>
           <div className={ui.factRow}>
             <dt className="text-neutral-600">Total charged</dt>
             <dd className="text-[22px] font-semibold tabular-nums">{formatMoney(ticket.total_charged)}</dd>
           </div>
         </dl>
-        {statusError && (
+        {fieldError && (
           <p role="alert" className={ui.errorBox}>
-            {statusError}
+            {fieldError}
           </p>
         )}
       </section>
@@ -214,4 +260,9 @@ export default function TicketDetail() {
       />
     </div>
   )
+}
+
+// A complete YYYY-MM-DD date from 1900 on (a date field gives partial years like "0002" while one is typed).
+function isWholeDate(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number(value.slice(0, 4)) >= 1900
 }

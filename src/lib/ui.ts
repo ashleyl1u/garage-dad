@@ -37,12 +37,10 @@ export const ui = {
   optionOff: 'bg-neutral-100 font-medium text-gray-900',
   // Dashed outline: adds something new (a client, a car, a part).
   btnAdd: `${btnBase} w-full border-2 border-dashed border-neutral-300 bg-white text-gray-900 active:bg-neutral-50`,
-  // A line under a page title that opens a related page (the job's car or client).
-  subLink: `flex min-h-11 w-fit items-center text-[17px] text-neutral-700 underline decoration-neutral-300 underline-offset-4 ${focus}`,
   // One label-and-value line in an outlined box of facts (the job's status, date, total).
   factRow: 'flex min-h-14 items-center justify-between gap-3 px-4',
-  // Focus ring drawn inside, for a row whose box clips its edges.
-  focusInset: 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black',
+  // A date that can be changed in place (the job page): light grey, like the form fields, so it reads as editable.
+  inlineDate: `h-11 min-w-0 cursor-pointer appearance-none rounded-xl border-0 bg-neutral-100 px-3 text-right text-[17px] leading-[2.75rem] font-medium text-gray-900 disabled:opacity-50 [&::-webkit-date-and-time-value]:text-right ${focus}`,
   card: 'rounded-3xl border border-neutral-200 bg-white p-4',
   cardLink: `block ${cardBase}`,
   // A row in a list, separated by a thin line; content on the left, a chevron on the right.
