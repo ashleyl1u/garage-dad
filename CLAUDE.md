@@ -25,16 +25,22 @@ Read before building: `docs/PRD.md` (requirements) and `plan.md` (phased checkli
 - `src/auth/AuthProvider.tsx` session context.
 - `src/main.tsx` shows a setup message if the `.env` values are missing.
 - `src/App.tsx` login gate: shows `Login` when signed out; when signed in, renders the routes
-  (`react-router-dom`) inside `src/components/Layout.tsx` (header with Back button except on Home, home link, sign-out).
+  (`react-router-dom`) inside `src/components/Layout.tsx`: a header with a round Back button and the page's name
+  (a route-to-name list in Layout), except on Home, which shows the app name and Sign out itself.
 - `src/lib/format.ts`: `clientName()`, `carLabel()`, `cleanText()` (trim, empty becomes null),
-  `todayLocal()` (YYYY-MM-DD in local time, never UTC), `formatDate()`, `errorText()` (message from anything thrown).
+  `todayLocal()` (YYYY-MM-DD in local time, never UTC), `thisWeekLocal()` (Monday to Sunday), `formatDate()`,
+  `errorText()` (message from anything thrown).
 - `src/lib/nav.ts`: `useGoBack(fallback)`: back one page if reached in the app, else replace with `fallback`.
   Used for Cancel, after saving an edit and after a delete, so history never holds a page twice.
 - `src/components/LoadError.tsx`: failed-load message with a Try again button, used on every screen.
+- `src/components/Icons.tsx` (inline stroke SVG icons, no library), `src/components/SearchBox.tsx` (client search).
 - `src/lib/money.ts`: `formatMoney()` (CAD), `parseMoney()` (`number | null | 'invalid'`; rejects negatives,
   more than 2 decimals and values over `numeric(10,2)`), `moneyInput()`.
 - `src/components/StatusBadge.tsx`: ticket status as colour plus text.
-- `src/lib/ui.ts`: shared Tailwind class names (`ui.input`, `ui.btnPrimary`, `ui.card`, `ui.errorBox`, ...).
+- `src/lib/ui.ts`: shared Tailwind class names (`ui.input`, `ui.btnPrimary`, `ui.card`, `ui.listRow`, `ui.errorBox`, ...)
+  and `statusBadge` colours. Look: mostly white, grey-filled fields with labels, black pill buttons, rounded corners.
+  In Tailwind v4 two classes for the same property don't override by order: never append one that clashes
+  with a shared class (e.g. `text-lg` onto `ui.input`); add a new shared class instead.
 - `src/lib/search.ts`: `searchClients(clients, query)`. Every word must match name, phone (also by digits),
   or a car's VIN, make or model. Pure function, filters in the browser.
 - `public/_redirects`: SPA fallback for Cloudflare Pages, so deep links load.
@@ -43,13 +49,13 @@ Routes and pages (`src/pages/`):
 
 | Route | Page |
 | --- | --- |
-| `/` | `Home.tsx`: client list with search, `+ Client`, `+ New job` fixed at the bottom |
+| `/` | `Home.tsx`: Sign out, search, round `+` (new client), Jobs today and Jobs this week counts, client list, `New job` fixed at the bottom |
 | `/clients/new`, `/clients/:id/edit` | `ClientForm.tsx` (`?next=ticket`: after create, go on to pick a car) |
 | `/clients/:id` | `ClientDetail.tsx`: tap-to-call, edit, delete (blocked while it has cars), cars with last job date (ignoring future dates), `+ Car` |
 | `/clients/:clientId/cars/new`, `/cars/:id/edit` | `CarForm.tsx` (a car's client never changes; `?next=ticket`: after create, open the ticket form) |
-| `/cars/:id` | `CarDetail.tsx`: details, owner link, edit, delete (blocked while it has jobs), job history newest first with status filter, `+ Job` |
+| `/cars/:id` | `CarDetail.tsx`: details, owner link, edit, job history timeline newest first with status filter, `New job for this car` fixed at the bottom, delete at the end (blocked while it has jobs) |
 | `/tickets/new` | `NewTicket.tsx`: pick a client, then (`?client=<id>`) one of their cars; `+ New client`, `+ New car` |
-| `/cars/:carId/tickets/new`, `/tickets/:id/edit` | `TicketForm.tsx`: job, status, total, date, parts (removing a saved part asks first), notes |
+| `/cars/:carId/tickets/new`, `/tickets/:id/edit` | `TicketForm.tsx`: job, status, total, date, parts (removing a saved part asks inside its row, not a browser pop-up), notes; Save and Cancel fixed at the bottom. After creating from the new-job flow the car page is put behind the new job, so Back goes to the car |
 | `/tickets/:id` | `TicketDetail.tsx`: details, parts, notes, edit, confirmed delete |
 | `*` | Inline "Page not found" in `App.tsx` |
 
