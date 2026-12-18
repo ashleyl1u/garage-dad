@@ -89,7 +89,7 @@ export default function Home() {
       </ul>
 
       {/* Main action, at the bottom where a thumb reaches it. */}
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-gray-200 bg-gray-50 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className={ui.bottomBar}>
         <Link to="/tickets/new" className={`${ui.btnPrimary} mx-auto flex w-full max-w-2xl`}>
           + New job
         </Link>
