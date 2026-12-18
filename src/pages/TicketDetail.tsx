@@ -108,13 +108,13 @@ export default function TicketDetail() {
           </p>
         </div>
         <dl className={`${ui.card} grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-base`}>
-          <dt className="text-gray-600">Status</dt>
+          <dt className="text-neutral-600">Status</dt>
           <dd>
             <StatusBadge status={ticket.status} />
           </dd>
-          <dt className="text-gray-600">Date</dt>
+          <dt className="text-neutral-600">Date</dt>
           <dd>{formatDate(ticket.job_date)}</dd>
-          <dt className="text-gray-600">Total charged</dt>
+          <dt className="text-neutral-600">Total charged</dt>
           <dd className="font-semibold">{formatMoney(ticket.total_charged)}</dd>
         </dl>
         <div className="flex gap-3">
@@ -133,12 +133,12 @@ export default function TicketDetail() {
         {ticket.parts.length === 0 ? (
           <p className={ui.muted}>No parts.</p>
         ) : (
-          <ul className="divide-y divide-airy rounded-lg border border-airy bg-white">
+          <ul className="divide-y divide-neutral-200 rounded-3xl border border-neutral-200 bg-white">
             {ticket.parts.map((p) => (
               <li key={p.id} className="flex items-start justify-between gap-3 p-3">
                 <span className="min-w-0">
                   <span className="block break-words">{p.name}</span>
-                  {p.supplier_name && <span className="block text-sm text-gray-600">{p.supplier_name}</span>}
+                  {p.supplier_name && <span className="block text-sm text-neutral-600">{p.supplier_name}</span>}
                 </span>
                 <span className="shrink-0">{formatMoney(p.cost)}</span>
               </li>

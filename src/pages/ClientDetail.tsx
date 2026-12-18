@@ -5,6 +5,7 @@ import type { Car, Client } from '../lib/types'
 import { carLabel, clientName, errorText, formatDate, todayLocal } from '../lib/format'
 import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
+import { ChevronRight, Plus } from '../components/Icons'
 import { useGoBack } from '../lib/nav'
 
 /** A car with only its most recent job's date, ignoring future bookings (an empty list if none). */
@@ -123,20 +124,24 @@ export default function ClientDetail() {
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className={ui.sectionTitle}>Cars</h2>
-          <Link to={`/clients/${client.id}/cars/new`} className={ui.btnPrimary}>
-            + Car
+          <Link to={`/clients/${client.id}/cars/new`} className={`${ui.btnPrimary} gap-1.5`}>
+            <Plus />
+            Car
           </Link>
         </div>
         {!hasCars && <p className={ui.muted}>No cars yet.</p>}
-        <ul className="space-y-2">
+        <ul>
           {cars.map((car) => (
             <li key={car.id}>
-              <Link to={`/cars/${car.id}`} className={ui.cardLink}>
-                <span className="block font-semibold">{carLabel(car)}</span>
-                {car.vin && <span className="block text-sm text-gray-600">VIN {car.vin}</span>}
-                <span className="block text-sm text-gray-600">
-                  {car.tickets[0] ? `Last job ${formatDate(car.tickets[0].job_date)}` : 'No jobs yet'}
+              <Link to={`/cars/${car.id}`} className={ui.listRow}>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-semibold text-gray-900">{carLabel(car)}</span>
+                  {car.vin && <span className="block text-sm break-all text-neutral-600">VIN {car.vin}</span>}
+                  <span className="block text-sm text-neutral-600">
+                    {car.tickets[0] ? `Last job ${formatDate(car.tickets[0].job_date)}` : 'No jobs yet'}
+                  </span>
                 </span>
+                <ChevronRight className="size-5 shrink-0 text-neutral-400" />
               </Link>
             </li>
           ))}

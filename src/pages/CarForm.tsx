@@ -144,7 +144,7 @@ export default function CarForm() {
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div>
-        <h1 className={ui.pageTitle}>{editing ? 'Edit car' : 'New car'}</h1>
+        <h1 className="sr-only">{editing ? 'Edit car' : 'New car'}</h1>
         <p className={ui.muted}>Owner: {clientName(owner)}</p>
       </div>
 
