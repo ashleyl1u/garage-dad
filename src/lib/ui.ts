@@ -5,6 +5,7 @@ const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 // Button shape without padding or weight, for buttons that set their own.
 const btnCore = `inline-flex min-h-11 items-center justify-center rounded-lg text-base disabled:opacity-50 ${focus}`
 const btnBase = `${btnCore} px-4 font-medium`
+const cardBase = `min-h-11 rounded-lg border border-gray-300 bg-white p-4 active:bg-gray-100 ${focus}`
 const inputBase = `mt-1 block min-h-11 w-full rounded-lg border border-gray-300 bg-white ${focus}`
 
 export const ui = {
@@ -25,7 +26,9 @@ export const ui = {
   // Dashed outline: adds something new (a client, a car, a part).
   btnAdd: `${btnBase} w-full border-2 border-dashed border-gray-400 bg-white text-gray-900 active:bg-gray-100`,
   card: 'block rounded-lg border border-gray-300 bg-white p-4',
-  cardLink: `block min-h-11 rounded-lg border border-gray-300 bg-white p-4 active:bg-gray-100 ${focus}`,
+  cardLink: `block ${cardBase}`,
+  // A job in a history list: date column, job and status, total on the right.
+  jobRow: `grid grid-cols-[3.5rem_1fr_auto] items-start gap-3 ${cardBase}`,
   // A row to tap in a pick list: content on the left, a chevron on the right.
   pickRow: `flex min-h-14 w-full items-center gap-3 rounded-lg border border-gray-300 bg-white px-4 py-3 text-left active:bg-gray-100 ${focus}`,
   // Bar fixed to the bottom of the screen for the main action, clear of the phone's home bar.

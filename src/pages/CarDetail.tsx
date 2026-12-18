@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { STATUS_LABELS, type Car, type Client, type Ticket, type TicketStatus } from '../lib/types'
-import { carLabel, clientName, formatDate, errorText } from '../lib/format'
+import { carLabel, clientName, dateParts, errorText } from '../lib/format'
 import { formatMoney } from '../lib/money'
 import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
@@ -107,33 +107,17 @@ export default function CarDetail() {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-3">
-        <div>
-          <h1 className={ui.pageTitle}>{carLabel(car)}</h1>
-          <Link to={`/clients/${car.clients.id}`} className={ui.link}>
-            Owner: {clientName(car.clients)}
-          </Link>
-        </div>
-        <dl className={`${ui.card} grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-base`}>
-          <dt className="text-gray-600">Year</dt>
-          <dd>{car.year ?? '—'}</dd>
-          <dt className="text-gray-600">Make</dt>
-          <dd>{car.make}</dd>
-          <dt className="text-gray-600">Model</dt>
-          <dd>{car.model}</dd>
-          <dt className="text-gray-600">VIN</dt>
-          <dd className="break-all">{car.vin ?? '—'}</dd>
-        </dl>
-        <div className="flex gap-3">
-          <Link to={`/cars/${car.id}/edit`} className={`${ui.btnSecondary} flex-1`}>
+      <section>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className={`${ui.pageTitle} min-w-0 break-words`}>{carLabel(car)}</h1>
+          <Link to={`/cars/${car.id}/edit`} className={`${ui.btnSecondary} shrink-0`}>
             Edit car
           </Link>
-          <button onClick={handleDelete} disabled={deleting || hasTickets} className={ui.btnDanger}>
-            {deleting ? 'Deleting…' : 'Delete'}
-          </button>
         </div>
-        {hasTickets && <p className={ui.muted}>To delete this car, delete its jobs first.</p>}
-        {error && <p className={ui.errorBox}>{error}</p>}
+        <Link to={`/clients/${car.clients.id}`} className={ui.link}>
+          Owner: {clientName(car.clients)}
+        </Link>
+        <p className="text-base break-all text-gray-700">{car.vin ? `VIN ${car.vin}` : 'No VIN'}</p>
       </section>
 
       <section className="space-y-3">
@@ -143,16 +127,17 @@ export default function CarDetail() {
             + Job
           </Link>
         </div>
-        {!hasTickets && <p className={ui.muted}>No jobs yet.</p>}
+        {!hasTickets && <p className={ui.muted}>No jobs yet. Tap "+ Job" to log the first one.</p>}
         {hasTickets && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
+          // One row that scrolls sideways; the cut-off button at the edge shows there is more.
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Filter by status">
             {FILTERS.map((f) => (
               <button
                 key={f}
                 type="button"
                 aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
-                className={`min-h-11 rounded-full border px-3 text-sm font-medium ${
+                className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap ${
                   filter === f ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'
                 }`}
               >
@@ -165,22 +150,38 @@ export default function CarDetail() {
         <ul className="space-y-2">
           {shown.map((t) => {
             const partCount = t.parts[0]?.count ?? 0
+            const date = dateParts(t.job_date)
             return (
               <li key={t.id}>
-                <Link to={`/tickets/${t.id}`} className={ui.cardLink}>
-                  <span className="flex items-start justify-between gap-3">
-                    <span className="font-semibold break-words">{t.job_name}</span>
-                    <StatusBadge status={t.status} />
+                <Link to={`/tickets/${t.id}`} className={ui.jobRow}>
+                  <span className="text-center leading-tight">
+                    <span className="block font-semibold whitespace-nowrap">{date.day}</span>
+                    <span className="block text-sm text-gray-700">{date.year}</span>
                   </span>
-                  <span className="mt-1 block text-sm text-gray-700">
-                    {formatDate(t.job_date)} · {formatMoney(t.total_charged)} · {partCount}{' '}
-                    {partCount === 1 ? 'part' : 'parts'}
+                  <span className="min-w-0 space-y-1">
+                    <span className="block font-semibold break-words">{t.job_name}</span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <StatusBadge status={t.status} />
+                      <span className="text-sm text-gray-700">
+                        {partCount} {partCount === 1 ? 'part' : 'parts'}
+                      </span>
+                    </span>
                   </span>
+                  <span className="text-right font-semibold tabular-nums">{formatMoney(t.total_charged)}</span>
                 </Link>
               </li>
             )
           })}
         </ul>
+      </section>
+
+      {/* Deleting a car is rare, so it sits at the end, away from the job list. */}
+      <section className="space-y-2 border-t border-gray-300 pt-4">
+        <button onClick={handleDelete} disabled={deleting || hasTickets} className={`${ui.btnDanger} w-full`}>
+          {deleting ? 'Deleting…' : 'Delete car'}
+        </button>
+        {hasTickets && <p className={ui.muted}>To delete this car, delete its jobs first.</p>}
+        {error && <p className={ui.errorBox}>{error}</p>}
       </section>
     </div>
   )

@@ -32,3 +32,13 @@ export function formatDate(isoDate: string): string {
 export function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
+
+/** "2026-12-17" becomes { day: "Dec 17", year: "2026" }, for a date column. Time zone safe like formatDate. */
+export function dateParts(isoDate: string): { day: string; year: string } {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  if (!y || !m || !d) return { day: isoDate, year: '' }
+  return {
+    day: new Date(y, m - 1, d).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }),
+    year: String(y),
+  }
+}
