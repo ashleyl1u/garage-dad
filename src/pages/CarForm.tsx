@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Client } from '../lib/types'
 import { cleanText, clientName } from '../lib/format'
@@ -21,6 +21,9 @@ export default function CarForm() {
   const { id, clientId } = useParams()
   const editing = Boolean(id)
   const navigate = useNavigate()
+  // From the new-job flow (?next=ticket): after creating, open the ticket form for the new car.
+  const [searchParams] = useSearchParams()
+  const toTicket = !editing && searchParams.get('next') === 'ticket'
 
   const [owner, setOwner] = useState<Owner | null>(null)
   const [year, setYear] = useState('')
@@ -104,7 +107,7 @@ export default function CarForm() {
       setError(`Couldn't save: ${result.error.message}`)
       return
     }
-    navigate(`/cars/${result.data.id}`, { replace: true })
+    navigate(toTicket ? `/cars/${result.data.id}/tickets/new` : `/cars/${result.data.id}`, { replace: true })
   }
 
   if (loading) return <p className={ui.muted}>Loading…</p>

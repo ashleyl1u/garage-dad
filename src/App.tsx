@@ -7,6 +7,9 @@ import ClientForm from './pages/ClientForm'
 import ClientDetail from './pages/ClientDetail'
 import CarForm from './pages/CarForm'
 import CarDetail from './pages/CarDetail'
+import TicketForm from './pages/TicketForm'
+import TicketDetail from './pages/TicketDetail'
+import NewTicket from './pages/NewTicket'
 
 function NotFound() {
   return (
@@ -35,6 +38,10 @@ export default function App() {
           <Route path="clients/:clientId/cars/new" element={<CarForm key="new" />} />
           <Route path="cars/:id" element={<CarDetail />} />
           <Route path="cars/:id/edit" element={<CarForm key="edit" />} />
+          <Route path="cars/:carId/tickets/new" element={<TicketForm key="new" />} />
+          <Route path="tickets/new" element={<NewTicket />} />
+          <Route path="tickets/:id" element={<TicketDetail />} />
+          <Route path="tickets/:id/edit" element={<TicketForm key="edit" />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

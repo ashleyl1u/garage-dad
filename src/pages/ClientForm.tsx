@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { cleanText } from '../lib/format'
 import { ui } from '../lib/ui'
@@ -8,6 +8,9 @@ export default function ClientForm() {
   const { id } = useParams()
   const editing = Boolean(id)
   const navigate = useNavigate()
+  // From the new-job flow (/clients/new?next=ticket): after creating, go on to pick the new client's car.
+  const [searchParams] = useSearchParams()
+  const toTicket = !editing && searchParams.get('next') === 'ticket'
 
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -63,7 +66,7 @@ export default function ClientForm() {
       setError(`Couldn't save: ${result.error.message}`)
       return
     }
-    navigate(`/clients/${result.data.id}`, { replace: true })
+    navigate(toTicket ? `/tickets/new?client=${result.data.id}` : `/clients/${result.data.id}`, { replace: true })
   }
 
   if (loading) return <p className={ui.muted}>Loading client…</p>

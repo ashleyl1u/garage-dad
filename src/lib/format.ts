@@ -15,3 +15,15 @@ export function cleanText(s: string): string | null {
   const t = s.trim()
   return t === '' ? null : t
 }
+
+/** Today's date as YYYY-MM-DD in the device's local time zone (never UTC). */
+export function todayLocal(): string {
+  return new Date().toLocaleDateString('en-CA')
+}
+
+/** "2026-12-17" becomes "Dec 17, 2026". Built from the parts, so the time zone can't shift the day. */
+export function formatDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  if (!y || !m || !d) return isoDate
+  return new Date(y, m - 1, d).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' })
+}

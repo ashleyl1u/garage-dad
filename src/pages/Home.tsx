@@ -34,10 +34,10 @@ export default function Home() {
   const results = useMemo(() => (clients ? searchClients(clients, query) : []), [clients, query])
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-24">
       <div className="flex items-center justify-between gap-3">
         <h1 className={ui.pageTitle}>Clients</h1>
-        <Link to="/clients/new" className={ui.btnPrimary}>
+        <Link to="/clients/new" className={ui.btnSecondary}>
           + Client
         </Link>
       </div>
@@ -88,6 +88,13 @@ export default function Home() {
           </li>
         ))}
       </ul>
+
+      {/* Main action, at the bottom where a thumb reaches it. */}
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-gray-200 bg-gray-50 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <Link to="/tickets/new" className={`${ui.btnPrimary} mx-auto flex w-full max-w-2xl`}>
+          + New job
+        </Link>
+      </div>
     </div>
   )
 }

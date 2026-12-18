@@ -117,6 +117,7 @@ Supabase (Postgres) free plan, Cloudflare Pages free plan.
 
 ## Decisions
 - Total charged is typed in, with no calculation.
+- Money is shown in Canadian dollars (CAD).
 - Phone and VIN are optional.
 - No mileage, plate number or labour hours.
 - No tax or accounting features.
