@@ -26,6 +26,7 @@ export const ui = {
   btnPrimary: `${btnBase} bg-black text-white active:bg-neutral-800`,
   btnSecondary: `${btnBase} bg-neutral-100 text-gray-900 active:bg-neutral-200`,
   btnDanger: `${btnBase} bg-red-50 text-red-700 active:bg-red-100`,
+  btnDangerSolid: `${btnBase} bg-red-700 text-white active:bg-red-800`,
   // Round icon button (back, add). Give it an aria-label.
   btnIcon: `${btnCore} size-11 shrink-0 bg-neutral-100 text-gray-900 active:bg-neutral-200`,
   btnIconPrimary: `${btnCore} size-14 shrink-0 bg-black text-white active:bg-neutral-800`,

@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { Outlet, matchPath, useLocation } from 'react-router-dom'
 import { useGoBack } from '../lib/nav'
 import { ui } from '../lib/ui'
 import { ChevronLeft } from './Icons'
+import { HeaderSlotContext } from './HeaderActions'
 
 // The name shown in the header for each route. Checked in order, so /clients/new comes before /clients/:id.
 const TITLES: [string, string][] = [
@@ -23,6 +25,8 @@ export default function Layout() {
   const goBack = useGoBack('/')
   const isHome = pathname === '/'
   const title = TITLES.find(([pattern]) => matchPath(pattern, pathname))?.[1] ?? 'Not found'
+  // The right of the header, where a page can put its ⋮ menu (see HeaderActions).
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl">
@@ -33,10 +37,13 @@ export default function Layout() {
             <ChevronLeft />
           </button>
           <p className="truncate text-center text-[17px] font-semibold text-gray-900">{title}</p>
+          <div ref={setSlot} className="flex justify-end" />
         </header>
       )}
       <main className="px-5 pt-3 pb-8">
-        <Outlet />
+        <HeaderSlotContext.Provider value={slot}>
+          <Outlet />
+        </HeaderSlotContext.Provider>
       </main>
     </div>
   )

@@ -7,6 +7,10 @@ import { formatMoney } from '../lib/money'
 import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
 import BottomAction from '../components/BottomAction'
+import HeaderActions from '../components/HeaderActions'
+import ActionsMenu from '../components/ActionsMenu'
+import ConfirmSheet from '../components/ConfirmSheet'
+import { Pencil, Trash } from '../components/Icons'
 import { useGoBack } from '../lib/nav'
 import StatusBadge from '../components/StatusBadge'
 
@@ -28,6 +32,8 @@ export default function CarDetail() {
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
@@ -64,23 +70,23 @@ export default function CarDetail() {
     }
   }, [id, reload])
 
+  // Runs when Delete car is tapped in the slide-up question.
   async function handleDelete() {
     if (!car || deleting) return
-    if (!window.confirm(`Delete ${carLabel(car)}? This can't be undone.`)) return
     setDeleting(true)
-    setError(null)
+    setDeleteError(null)
     let result
     try {
       result = await supabase.from('cars').delete().eq('id', car.id)
     } catch (err) {
       setDeleting(false)
-      setError(`Couldn't delete: ${errorText(err)}`)
+      setDeleteError(`Couldn't delete: ${errorText(err)}`)
       return
     }
     setDeleting(false)
     const { error } = result
     if (error) {
-      setError(
+      setDeleteError(
         error.code === '23503'
           ? 'This car has jobs logged. Delete those first.'
           : `Couldn't delete: ${error.message}`,
@@ -109,12 +115,25 @@ export default function CarDetail() {
   return (
     <div className="space-y-6 pb-28">
       <section className="space-y-1">
-        <div className="flex items-start justify-between gap-3">
-          <h1 className={`${ui.pageTitle} min-w-0 break-words`}>{carLabel(car)}</h1>
-          <Link to={`/cars/${car.id}/edit`} className={`${ui.btnSecondary} shrink-0`}>
-            Edit
-          </Link>
-        </div>
+        <HeaderActions>
+          <ActionsMenu
+            label="Car actions"
+            items={[
+              { label: 'Edit car', icon: <Pencil />, to: `/cars/${car.id}/edit` },
+              {
+                label: 'Delete car',
+                icon: <Trash />,
+                danger: true,
+                disabledReason: hasTickets ? 'Delete its jobs first' : undefined,
+                onSelect: () => {
+                  setDeleteError(null)
+                  setConfirmOpen(true)
+                },
+              },
+            ]}
+          />
+        </HeaderActions>
+        <h1 className={`${ui.pageTitle} break-words`}>{carLabel(car)}</h1>
         <Link to={`/clients/${car.clients.id}`} className={`${ui.link} text-[17px]`}>
           {clientName(car.clients)}
         </Link>
@@ -180,14 +199,16 @@ export default function CarDetail() {
         </ol>
       </section>
 
-      {/* Deleting a car is rare, so it sits at the end, away from the job list. */}
-      <section className="space-y-2 border-t border-neutral-200 pt-5">
-        <button onClick={handleDelete} disabled={deleting || hasTickets} className={`${ui.btnDanger} w-full`}>
-          {deleting ? 'Deleting…' : 'Delete car'}
-        </button>
-        {hasTickets && <p className={ui.muted}>To delete this car, delete its jobs first.</p>}
-        {error && <p className={ui.errorBox}>{error}</p>}
-      </section>
+      <ConfirmSheet
+        open={confirmOpen}
+        title={`Delete ${carLabel(car)}?`}
+        message="This can't be undone."
+        confirmLabel="Delete car"
+        busy={deleting}
+        error={deleteError}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
 
       <BottomAction to={`/cars/${car.id}/tickets/new`} state={{ fromCar: true }}>
         New job for this car
