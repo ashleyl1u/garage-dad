@@ -57,10 +57,10 @@ Routes and pages (`src/pages/`):
 | `/clients/new`, `/clients/:id/edit` | `ClientForm.tsx` (`?next=ticket`: after create, go on to pick a car) |
 | `/clients/:id` | `ClientDetail.tsx`: phone row with a round call button (`tel:`), ⋮ menu (edit, delete: blocked while it has cars), cars with last job date (ignoring future dates), `New car` fixed at the bottom |
 | `/clients/:clientId/cars/new`, `/cars/:id/edit` | `CarForm.tsx` (a car's client never changes; `?next=ticket`: after create, open the ticket form) |
-| `/cars/:id` | `CarDetail.tsx`: details, owner link, ⋮ menu (edit, delete: blocked while it has jobs), job history timeline newest first with status filter, `New job for this car` fixed at the bottom |
+| `/cars/:id` | `CarDetail.tsx`: Owner (link) and VIN rows, ⋮ menu (edit, delete: blocked while it has jobs), job history timeline newest first with status filter, `New job for this car` fixed at the bottom |
 | `/tickets/new` | `NewTicket.tsx`: pick a client, then (`?client=<id>`) one of their cars; `New client` / `New car` fixed at the bottom |
 | `/cars/:carId/tickets/new`, `/tickets/:id/edit` | `TicketForm.tsx`: job, status, total, date, parts (removing a saved part asks inside its row, not a browser pop-up), notes; Save and Cancel fixed at the bottom. After creating from the new-job flow the car page is put behind the new job, so Back goes to the car |
-| `/tickets/:id` | `TicketDetail.tsx`: details, parts, notes, ⋮ menu (edit, confirmed delete) |
+| `/tickets/:id` | `TicketDetail.tsx`: status, date and total as rows; the status is a dropdown (`StatusSelect.tsx`) that saves at once and puts the old status back if the save fails; parts, notes, ⋮ menu (edit, confirmed delete) |
 | `*` | Inline "Page not found" in `App.tsx` |
 
 `src/pages/Login.tsx` is shown outside the router when signed out.
