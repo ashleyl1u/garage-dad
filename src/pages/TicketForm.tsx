@@ -226,7 +226,12 @@ export default function TicketForm() {
     }
     setSaving(true)
     setError(null)
-    const result = await save(checked.ticket, checked.parts)
+    let result: Awaited<ReturnType<typeof save>>
+    try {
+      result = await save(checked.ticket, checked.parts)
+    } catch (err) {
+      result = { error: `Couldn't save: ${err instanceof Error ? err.message : String(err)}` }
+    }
     setSaving(false)
     if ('error' in result) {
       setError(result.error)
