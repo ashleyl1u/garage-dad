@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { ClientWithCars } from '../lib/types'
@@ -60,22 +60,22 @@ export default function NewTicket() {
       )
     return (
       <div className="space-y-4">
-        <div>
-          <h1 className={ui.pageTitle}>New job</h1>
-          <p className={ui.muted}>Which car for {clientName(client)}?</p>
-        </div>
-        {client.cars.length === 0 && <p className={ui.muted}>This client has no cars yet.</p>}
+        <StepHeading step={2}>Pick a car for {clientName(client)}</StepHeading>
+        {client.cars.length === 0 && <p className={ui.muted}>{clientName(client)} has no cars yet. Add one to log the job.</p>}
         <ul className="space-y-2">
           {client.cars.map((car) => (
             <li key={car.id}>
-              <Link to={`/cars/${car.id}/tickets/new`} className={ui.cardLink}>
-                <span className="block font-semibold">{carLabel(car)}</span>
-                {car.vin && <span className="block text-sm text-gray-600">VIN {car.vin}</span>}
+              <Link to={`/cars/${car.id}/tickets/new`} className={ui.pickRow}>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-lg font-semibold">{carLabel(car)}</span>
+                  {car.vin && <span className="block text-sm break-all text-gray-700">VIN {car.vin}</span>}
+                </span>
+                <Chevron />
               </Link>
             </li>
           ))}
         </ul>
-        <Link to={`/clients/${client.id}/cars/new?next=ticket`} className={`${ui.btnSecondary} w-full`}>
+        <Link to={`/clients/${client.id}/cars/new?next=ticket`} className={ui.btnAdd}>
           + New car
         </Link>
       </div>
@@ -85,14 +85,14 @@ export default function NewTicket() {
   // Step 1: pick a client.
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className={ui.pageTitle}>New job</h1>
-        <Link to="/clients/new?next=ticket" className={ui.btnSecondary}>
+      <div className="flex items-start justify-between gap-3">
+        <StepHeading step={1}>Pick the client</StepHeading>
+        <Link to="/clients/new?next=ticket" className={`${ui.btnSecondary} shrink-0`}>
           + New client
         </Link>
       </div>
       <label className="block">
-        <span className={ui.label}>Which client?</span>
+        <span className="sr-only">Search clients</span>
         <input
           type="search"
           value={query}
@@ -104,7 +104,7 @@ export default function NewTicket() {
         />
       </label>
 
-      {clients.length === 0 && <p className={ui.muted}>No clients yet. Tap "+ New client" to add one.</p>}
+      {clients.length === 0 && <p className={ui.muted}>No clients yet. Add the first one to log a job.</p>}
       {clients.length > 0 && results.length === 0 && (
         <p className={ui.muted}>No clients match "{query.trim()}".</p>
       )}
@@ -112,22 +112,42 @@ export default function NewTicket() {
       <ul className="space-y-2">
         {results.map((c) => (
           <li key={c.id}>
-            <button
-              type="button"
-              onClick={() => setSearchParams({ client: c.id })}
-              className={`${ui.cardLink} w-full text-left`}
-            >
-              <span className="block font-semibold">{clientName(c)}</span>
-              {c.phone && <span className="block text-sm text-gray-700">{c.phone}</span>}
-              {c.cars.length > 0 && (
-                <span className="mt-1 block text-sm text-gray-600">
-                  {c.cars.map((car) => carLabel(car)).join(', ')}
-                </span>
-              )}
+            <button type="button" onClick={() => setSearchParams({ client: c.id })} className={ui.pickRow}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-semibold">{clientName(c)}</span>
+                {c.phone && <span className="block text-sm text-gray-700">{c.phone}</span>}
+                {c.cars.length > 0 && (
+                  <span className="block text-sm text-gray-700">{c.cars.map((car) => carLabel(car)).join(', ')}</span>
+                )}
+              </span>
+              <Chevron />
             </button>
           </li>
         ))}
       </ul>
+      <Link to="/clients/new?next=ticket" className={ui.btnAdd}>
+        + New client
+      </Link>
     </div>
+  )
+}
+
+/** Page title for the new-job flow, with which step this is. */
+function StepHeading({ step, children }: { step: 1 | 2; children: ReactNode }) {
+  return (
+    <div>
+      <h1 className={ui.pageTitle}>New job</h1>
+      <p className="mt-1 text-base text-gray-700">
+        Step {step} of 2: {children}
+      </p>
+    </div>
+  )
+}
+
+function Chevron() {
+  return (
+    <span aria-hidden="true" className="shrink-0 text-2xl leading-none text-gray-500">
+      ›
+    </span>
   )
 }
