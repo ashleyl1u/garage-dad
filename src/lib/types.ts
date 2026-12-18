@@ -48,3 +48,6 @@ export interface Part {
   supplier_name: string | null
   created_at: string
 }
+
+// Derived shape: a client row with its cars, as returned by select('*, cars(*)').
+export type ClientWithCars = Client & { cars: Car[] }

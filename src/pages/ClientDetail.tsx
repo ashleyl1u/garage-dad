@@ -1,0 +1,128 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import type { Car, Client } from '../lib/types'
+import { carLabel, clientName } from '../lib/format'
+import { ui } from '../lib/ui'
+
+export default function ClientDetail() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const [client, setClient] = useState<Client | null>(null)
+  const [cars, setCars] = useState<Car[]>([])
+  const [loading, setLoading] = useState(true)
+  const [notFound, setNotFound] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [reload, setReload] = useState(0)
+
+  useEffect(() => {
+    if (!id) return
+    let ignore = false
+    setLoading(true)
+    setNotFound(false)
+    setError(null)
+    Promise.all([
+      supabase.from('clients').select('*').eq('id', id).maybeSingle(),
+      supabase.from('cars').select('*').eq('client_id', id).order('created_at'),
+    ]).then(([clientRes, carsRes]) => {
+      if (ignore) return
+      const err = clientRes.error ?? carsRes.error
+      if (err) setError(`Couldn't load client: ${err.message}`)
+      else if (!clientRes.data) setNotFound(true)
+      else {
+        setClient(clientRes.data as Client)
+        setCars((carsRes.data ?? []) as Car[])
+      }
+      setLoading(false)
+    })
+    return () => {
+      ignore = true
+    }
+  }, [id, reload])
+
+  async function handleDelete() {
+    if (!client) return
+    if (!window.confirm(`Delete ${clientName(client)}? This can't be undone.`)) return
+    setDeleting(true)
+    setError(null)
+    const { error } = await supabase.from('clients').delete().eq('id', client.id)
+    setDeleting(false)
+    if (error) {
+      setError(
+        error.code === '23503'
+          ? 'This client still has cars. Delete their cars first.'
+          : `Couldn't delete: ${error.message}`,
+      )
+      return
+    }
+    navigate('/', { replace: true })
+  }
+
+  if (loading) return <p className={ui.muted}>Loading client…</p>
+  if (notFound)
+    return (
+      <div className="space-y-3">
+        <p className={ui.sectionTitle}>Client not found</p>
+        <Link to="/" className={ui.link}>
+          Back to clients
+        </Link>
+      </div>
+    )
+  if (!client)
+    return (
+      <div className={ui.errorBox}>
+        <p>{error}</p>
+        <button onClick={() => setReload((n) => n + 1)} className={`${ui.btnSecondary} mt-2`}>
+          Try again
+        </button>
+      </div>
+    )
+
+  const hasCars = cars.length > 0
+
+  return (
+    <div className="space-y-6">
+      <section className="space-y-3">
+        <h1 className={ui.pageTitle}>{clientName(client)}</h1>
+        {client.phone ? (
+          <a href={`tel:${client.phone.replace(/[^\d+]/g, '')}`} className={`${ui.btnSecondary} w-full`}>
+            Call {client.phone}
+          </a>
+        ) : (
+          <p className={ui.muted}>No phone number</p>
+        )}
+        <div className="flex gap-3">
+          <Link to={`/clients/${client.id}/edit`} className={`${ui.btnSecondary} flex-1`}>
+            Edit client
+          </Link>
+          <button onClick={handleDelete} disabled={deleting || hasCars} className={ui.btnDanger}>
+            {deleting ? 'Deleting…' : 'Delete'}
+          </button>
+        </div>
+        {hasCars && <p className={ui.muted}>To delete this client, delete their cars first.</p>}
+        {error && <p className={ui.errorBox}>{error}</p>}
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className={ui.sectionTitle}>Cars</h2>
+          <Link to={`/clients/${client.id}/cars/new`} className={ui.btnPrimary}>
+            + Car
+          </Link>
+        </div>
+        {!hasCars && <p className={ui.muted}>No cars yet.</p>}
+        <ul className="space-y-2">
+          {cars.map((car) => (
+            <li key={car.id}>
+              <Link to={`/cars/${car.id}`} className={ui.cardLink}>
+                <span className="block font-semibold">{carLabel(car)}</span>
+                {car.vin && <span className="block text-sm text-gray-600">VIN {car.vin}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}

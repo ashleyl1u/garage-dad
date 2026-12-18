@@ -20,7 +20,7 @@ must stay useful for as long as he works.
 
 ## Scope
 In scope (version 1):
-- Add, edit and archive clients, cars and tickets
+- Add, edit and delete clients, cars and tickets
 - Parts on each ticket, with cost and supplier
 - Search by client name, phone or VIN
 - A car's full job history, newest first
@@ -43,8 +43,8 @@ Four linked tables: a client has cars, a car has tickets, and a ticket has parts
 
 | Table | Fields | Notes |
 | --- | --- | --- |
-| Client | first name, last name, phone | Phone optional. Can be archived. |
-| Car | year, make, model, VIN, client | One client can have many cars. VIN optional. Can be archived. |
+| Client | first name, last name, phone | Phone optional. |
+| Car | year, make, model, VIN, client | One client can have many cars. VIN optional. |
 | Ticket | job name, status, total charged, notes, job date, car | Status is Quote, Scheduled, In progress or Complete (default Complete). Date defaults to today and is the booking date for scheduled jobs. Total charged is what the client paid. |
 | Part | name, cost, supplier name, ticket | Many per ticket. Cost is what Dad paid for the part. |
 
@@ -73,13 +73,13 @@ Screens: Home with search, Client, Car with history, Ticket form, Settings.
 ## Functional requirements
 | ID | Requirement |
 | --- | --- |
-| FR1 | The user can create, edit and archive clients with first name, last name and optional phone. |
-| FR2 | The user can add cars to a client with year, make, model and optional VIN. |
+| FR1 | The user can create, edit and delete clients with first name, last name and optional phone. |
+| FR2 | The user can add, edit and delete cars on a client with year, make, model and optional VIN. |
 | FR3 | The user can create a ticket for a car with job name, status, total charged, notes and date (default today). |
 | FR4 | A ticket can have any number of parts, each with name, cost and supplier name. |
 | FR5 | The user can search clients by name or phone, and cars by VIN. |
 | FR6 | A car's page lists its tickets newest first, with status, parts and amounts. The user can filter tickets by status. |
-| FR7 | Clients and cars are archived, not deleted, and archived items are hidden by default. |
+| FR7 | Deleting a client or car asks for confirmation. A client with cars or a car with tickets can't be deleted until those are deleted. |
 | FR8 | Deleting a ticket or part asks for confirmation. |
 | FR9 | The user can export every table to CSV, and the app shows the last export date. |
 | FR10 | Only the logged-in user can see or change data. Public sign-up is disabled. |
@@ -108,7 +108,7 @@ Supabase (Postgres) free plan, Cloudflare Pages free plan.
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
 | Dad doesn't build the habit | App goes unused | Keep the ticket form tiny, test on his phone early, ask why if he skips jobs |
-| Data lost with no backup | Records gone | Weekly CSV export, archive instead of delete, test a restore |
+| Data lost with no backup | Records gone | Confirm every delete, block deletes while records depend on it, weekly CSV export, test a restore |
 | Free database paused | App stops working | Use it regularly, watch the warning email, resume from the dashboard, or move to Pro |
 | Client data exposed | Privacy harm | Row Level Security, no public sign-up, keys kept out of the code |
 | Account ownership unclear | Locked out later | The developer owns the accounts; set up recovery |
@@ -123,6 +123,7 @@ Supabase (Postgres) free plan, Cloudflare Pages free plan.
 - Income by week or month is wanted later, not in version 1.
 - No paid or unpaid tick box.
 - The Quote status stays for now.
+- Archiving dropped in favour of confirmed delete (Dec 2026). The `archived` columns stay in the schema, unused.
 - A view of upcoming scheduled jobs is out of scope.
 - The developer owns the Supabase, Cloudflare and code accounts.
 - The app is mainly for Dad's personal use, and the developer can support it heavily after launch.
