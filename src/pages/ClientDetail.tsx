@@ -105,13 +105,20 @@ export default function ClientDetail() {
       </section>
 
       <section className="space-y-3">
-        <h2 className={ui.sectionTitle}>Cars</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className={ui.sectionTitle}>Cars</h2>
+          <Link to={`/clients/${client.id}/cars/new`} className={ui.btnPrimary}>
+            + Car
+          </Link>
+        </div>
         {!hasCars && <p className={ui.muted}>No cars yet.</p>}
         <ul className="space-y-2">
           {cars.map((car) => (
-            <li key={car.id} className={ui.card}>
-              <span className="block font-semibold">{carLabel(car)}</span>
-              {car.vin && <span className="block text-sm text-gray-600">VIN {car.vin}</span>}
+            <li key={car.id}>
+              <Link to={`/cars/${car.id}`} className={ui.cardLink}>
+                <span className="block font-semibold">{carLabel(car)}</span>
+                {car.vin && <span className="block text-sm text-gray-600">VIN {car.vin}</span>}
+              </Link>
             </li>
           ))}
         </ul>
