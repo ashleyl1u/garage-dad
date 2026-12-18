@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { errorText } from '../lib/format'
+import { ui } from '../lib/ui'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -24,35 +25,35 @@ export default function Login() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center p-6">
-      <h1 className="mb-6 text-2xl font-semibold">Garage Tracker</h1>
+      <h1 className={`${ui.pageTitle} mb-6`}>Garage Tracker</h1>
       <form onSubmit={handleSubmit} className="space-y-4">
         <label className="block">
-          <span className="text-sm font-medium">Email</span>
+          <span className={ui.label}>Email</span>
           <input
             type="email"
             autoComplete="username"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-gray-300 bg-white p-3 text-base"
+            className={ui.input}
           />
         </label>
         <label className="block">
-          <span className="text-sm font-medium">Password</span>
+          <span className={ui.label}>Password</span>
           <input
             type="password"
             autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-gray-300 bg-white p-3 text-base"
+            className={ui.input}
           />
         </label>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className={ui.errorBox}>{error}</p>}
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-lg bg-gray-900 p-3 text-base font-medium text-white disabled:opacity-50"
+          className={`${ui.btnPrimary} w-full`}
         >
           {busy ? 'Signing in…' : 'Sign in'}
         </button>

@@ -278,11 +278,11 @@ export default function TicketForm() {
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <h1 className={ui.pageTitle}>{editing ? 'Edit job' : 'New job'}</h1>
-        <p className={ui.muted}>
+        <p className={`${ui.muted} flex flex-wrap items-center gap-x-2`}>
           <Link to={`/cars/${car.id}`} className={ui.link}>
             {carLabel(car)}
           </Link>
-          {' · '}
+          <span aria-hidden="true">·</span>
           <Link to={`/clients/${car.clients.id}`} className={ui.link}>
             {clientName(car.clients)}
           </Link>

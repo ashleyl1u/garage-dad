@@ -99,10 +99,10 @@ export default function TicketDetail() {
         <div>
           <h1 className={`${ui.pageTitle} break-words`}>{ticket.job_name}</h1>
           <p className="flex flex-wrap gap-x-3">
-            <Link to={`/cars/${car.id}`} className={`${ui.link} inline-flex min-h-11 items-center`}>
+            <Link to={`/cars/${car.id}`} className={ui.link}>
               {carLabel(car)}
             </Link>
-            <Link to={`/clients/${car.clients.id}`} className={`${ui.link} inline-flex min-h-11 items-center`}>
+            <Link to={`/clients/${car.clients.id}`} className={ui.link}>
               {clientName(car.clients)}
             </Link>
           </p>

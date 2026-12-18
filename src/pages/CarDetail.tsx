@@ -110,7 +110,7 @@ export default function CarDetail() {
       <section className="space-y-3">
         <div>
           <h1 className={ui.pageTitle}>{carLabel(car)}</h1>
-          <Link to={`/clients/${car.clients.id}`} className={`${ui.link} inline-flex min-h-11 items-center`}>
+          <Link to={`/clients/${car.clients.id}`} className={ui.link}>
             Owner: {clientName(car.clients)}
           </Link>
         </div>

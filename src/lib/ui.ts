@@ -11,9 +11,10 @@ export const ui = {
   btnPrimary: `${btnBase} bg-gray-900 text-white`,
   btnSecondary: `${btnBase} border border-gray-300 bg-white text-gray-900`,
   btnDanger: `${btnBase} border border-red-300 bg-white text-red-700`,
-  card: 'block rounded-lg border border-gray-200 bg-white p-4',
-  cardLink: `block min-h-11 rounded-lg border border-gray-200 bg-white p-4 active:bg-gray-100 ${focus}`,
+  card: 'block rounded-lg border border-gray-300 bg-white p-4',
+  cardLink: `block min-h-11 rounded-lg border border-gray-300 bg-white p-4 active:bg-gray-100 ${focus}`,
   errorBox: 'rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800',
-  muted: 'text-sm text-gray-600',
-  link: `underline ${focus}`,
+  muted: 'text-sm text-gray-700',
+  // Text links are 44px tall too, so they are easy to tap.
+  link: `inline-flex min-h-11 items-center underline ${focus}`,
 } as const
