@@ -6,7 +6,7 @@ import { carLabel, cleanText, clientName, errorText, todayLocal } from '../lib/f
 import { moneyInput, parseMoney } from '../lib/money'
 import { statusBadge, ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
-import { Check, Close, Plus } from '../components/Icons'
+import { CarIcon, Check, Close, Person, Plus } from '../components/Icons'
 import { useGoBack } from '../lib/nav'
 
 type CarInfo = Pick<Car, 'id' | 'year' | 'make' | 'model'> & {
@@ -293,13 +293,18 @@ export default function TicketForm() {
       {/* The header already shows "New job" or "Edit job"; this names the page for screen readers. */}
       <h1 className="sr-only">{editing ? 'Edit job' : 'New job'}</h1>
       {/* Which car this job is for, so it can't be logged against the wrong one. */}
-      <div className={`${ui.card} flex flex-col items-start`}>
-        <Link to={`/cars/${car.id}`} className={`${ui.link} text-2xl font-semibold tracking-tight`}>
-          {carLabel(car)}
-        </Link>
-        <Link to={`/clients/${car.clients.id}`} className={`${ui.link} text-neutral-700`}>
-          {clientName(car.clients)}
-        </Link>
+      <div className="space-y-3">
+        <p className="text-[28px] leading-tight font-semibold tracking-tight break-words text-gray-900">{carLabel(car)}</p>
+        <div className="flex flex-wrap gap-2">
+          <Link to={`/cars/${car.id}`} className={ui.chip}>
+            <CarIcon />
+            Car history
+          </Link>
+          <Link to={`/clients/${car.clients.id}`} className={ui.chip}>
+            <Person />
+            {clientName(car.clients)}
+          </Link>
+        </div>
       </div>
 
       <label className="block">

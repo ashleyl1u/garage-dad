@@ -37,6 +37,8 @@ export const ui = {
   optionOff: 'bg-neutral-100 font-medium text-gray-900',
   // Dashed outline: adds something new (a client, a car, a part).
   btnAdd: `${btnBase} w-full border-2 border-dashed border-neutral-300 bg-white text-gray-900 active:bg-neutral-50`,
+  // A small grey pill link with an icon (e.g. Car history, the client's name).
+  chip: `inline-flex min-h-11 items-center gap-2 rounded-full bg-neutral-100 pr-4 pl-3 text-[15px] font-medium text-gray-900 active:bg-neutral-200 ${focus}`,
   card: 'rounded-3xl border border-neutral-200 bg-white p-4',
   cardLink: `block ${cardBase}`,
   // A row in a list, separated by a thin line; content on the left, a chevron on the right.
