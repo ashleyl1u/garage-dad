@@ -5,6 +5,7 @@ import type { Car, Client, Part, Ticket } from '../lib/types'
 import { carLabel, clientName, formatDate, errorText } from '../lib/format'
 import { formatMoney } from '../lib/money'
 import { ui } from '../lib/ui'
+import LoadError from '../components/LoadError'
 import { useGoBack } from '../lib/nav'
 import StatusBadge from '../components/StatusBadge'
 
@@ -35,13 +36,20 @@ export default function TicketDetail() {
       .eq('id', id)
       .order('created_at', { referencedTable: 'parts' })
       .maybeSingle()
-      .then(({ data, error }) => {
-        if (ignore) return
-        if (error) setError(`Couldn't load job: ${error.message}`)
-        else if (!data) setNotFound(true)
-        else setTicket(data as unknown as TicketFull)
-        setLoading(false)
-      })
+      .then(
+        ({ data, error }) => {
+          if (ignore) return
+          if (error) setError(`Couldn't load job: ${error.message}`)
+          else if (!data) setNotFound(true)
+          else setTicket(data as unknown as TicketFull)
+          setLoading(false)
+        },
+        (err) => {
+          if (ignore) return
+          setError(`Couldn't load job: ${errorText(err)}`)
+          setLoading(false)
+        },
+      )
     return () => {
       ignore = true
     }
@@ -81,15 +89,7 @@ export default function TicketDetail() {
         </Link>
       </div>
     )
-  if (!ticket)
-    return (
-      <div className={ui.errorBox}>
-        <p>{error}</p>
-        <button onClick={() => setReload((n) => n + 1)} className={`${ui.btnSecondary} mt-2`}>
-          Try again
-        </button>
-      </div>
-    )
+  if (!ticket) return <LoadError message={error ?? "Couldn't load job."} onRetry={() => setReload((n) => n + 1)} />
 
   const car = ticket.cars
 

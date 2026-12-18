@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import type { Car, Client } from '../lib/types'
 import { carLabel, clientName, errorText } from '../lib/format'
 import { ui } from '../lib/ui'
+import LoadError from '../components/LoadError'
 import { useGoBack } from '../lib/nav'
 
 export default function ClientDetail() {
@@ -35,6 +36,10 @@ export default function ClientDetail() {
         setClient(clientRes.data as Client)
         setCars((carsRes.data ?? []) as Car[])
       }
+      setLoading(false)
+    }).catch((err) => {
+      if (ignore) return
+      setError(`Couldn't load client: ${errorText(err)}`)
       setLoading(false)
     })
     return () => {
@@ -78,15 +83,7 @@ export default function ClientDetail() {
         </Link>
       </div>
     )
-  if (!client)
-    return (
-      <div className={ui.errorBox}>
-        <p>{error}</p>
-        <button onClick={() => setReload((n) => n + 1)} className={`${ui.btnSecondary} mt-2`}>
-          Try again
-        </button>
-      </div>
-    )
+  if (!client) return <LoadError message={error ?? "Couldn't load client."} onRetry={() => setReload((n) => n + 1)} />
 
   const hasCars = cars.length > 0
 

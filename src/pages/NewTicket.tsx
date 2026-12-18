@@ -3,8 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { ClientWithCars } from '../lib/types'
 import { searchClients } from '../lib/search'
-import { carLabel, clientName } from '../lib/format'
+import { carLabel, clientName, errorText } from '../lib/format'
 import { ui } from '../lib/ui'
+import LoadError from '../components/LoadError'
 
 // Route: /tickets/new. Step 1 picks a client; step 2 (/tickets/new?client=<id>) picks one of their cars,
 // which opens the ticket form. The step lives in the URL so the phone's back button goes back a step.
@@ -25,11 +26,16 @@ export default function NewTicket() {
       .order('last_name')
       .order('first_name')
       .order('created_at', { referencedTable: 'cars' })
-      .then(({ data, error }) => {
-        if (ignore) return
-        if (error) setError(error.message)
-        else setClients(data as ClientWithCars[])
-      })
+      .then(
+        ({ data, error }) => {
+          if (ignore) return
+          if (error) setError(error.message)
+          else setClients(data as ClientWithCars[])
+        },
+        (err) => {
+          if (!ignore) setError(errorText(err))
+        },
+      )
     return () => {
       ignore = true
     }
@@ -37,15 +43,7 @@ export default function NewTicket() {
 
   const results = useMemo(() => (clients ? searchClients(clients, query) : []), [clients, query])
 
-  if (error)
-    return (
-      <div className={ui.errorBox}>
-        <p>Couldn't load clients: {error}</p>
-        <button onClick={() => setReload((n) => n + 1)} className={`${ui.btnSecondary} mt-2`}>
-          Try again
-        </button>
-      </div>
-    )
+  if (error) return <LoadError message={`Couldn't load clients: ${error}`} onRetry={() => setReload((n) => n + 1)} />
   if (!clients) return <p className={ui.muted}>Loading clients…</p>
 
   // Step 2: pick a car.

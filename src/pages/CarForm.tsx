@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import type { Client } from '../lib/types'
 import { cleanText, clientName, errorText } from '../lib/format'
 import { ui } from '../lib/ui'
+import LoadError from '../components/LoadError'
 import { useGoBack } from '../lib/nav'
 
 type Owner = Pick<Client, 'id' | 'first_name' | 'last_name'>
@@ -35,11 +36,18 @@ export default function CarForm() {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [reload, setReload] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let ignore = false
+    setLoading(true)
+    setLoadError(null)
+    setNotFound(false)
+    const onFail = (err: unknown) => {
+      if (!ignore) setLoadError(errorText(err))
+    }
     const load = id
       ? supabase
           .from('cars')
@@ -56,7 +64,7 @@ export default function CarForm() {
             setMake(car.make)
             setModel(car.model)
             setVin(car.vin ?? '')
-          })
+          }, onFail)
       : supabase
           .from('clients')
           .select('id, first_name, last_name')
@@ -67,14 +75,14 @@ export default function CarForm() {
             if (error) return setLoadError(error.message)
             if (!data) return setNotFound(true)
             setOwner(data as Owner)
-          })
+          }, onFail)
     load.then(() => {
       if (!ignore) setLoading(false)
     })
     return () => {
       ignore = true
     }
-  }, [id, clientId])
+  }, [id, clientId, reload])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -122,7 +130,7 @@ export default function CarForm() {
   }
 
   if (loading) return <p className={ui.muted}>Loading…</p>
-  if (loadError) return <p className={ui.errorBox}>Couldn't load: {loadError}</p>
+  if (loadError) return <LoadError message={`Couldn't load: ${loadError}`} onRetry={() => setReload((n) => n + 1)} />
   if (notFound || !owner)
     return (
       <div className="space-y-3">

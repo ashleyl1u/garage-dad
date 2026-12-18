@@ -5,6 +5,7 @@ import { STATUS_LABELS, type Car, type Client, type TicketStatus } from '../lib/
 import { carLabel, cleanText, clientName, errorText, todayLocal } from '../lib/format'
 import { moneyInput, parseMoney } from '../lib/money'
 import { ui } from '../lib/ui'
+import LoadError from '../components/LoadError'
 import { useGoBack } from '../lib/nav'
 
 type CarInfo = Pick<Car, 'id' | 'year' | 'make' | 'model'> & {
@@ -56,6 +57,7 @@ export default function TicketForm() {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [reload, setReload] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [suppliers, setSuppliers] = useState<string[]>([])
@@ -68,6 +70,12 @@ export default function TicketForm() {
 
   useEffect(() => {
     let ignore = false
+    setLoading(true)
+    setLoadError(null)
+    setNotFound(false)
+    const onFail = (err: unknown) => {
+      if (!ignore) setLoadError(errorText(err))
+    }
     const carFields = 'id, year, make, model, clients(id, first_name, last_name)'
     const load = id
       ? supabase
@@ -91,7 +99,7 @@ export default function TicketForm() {
             setParts(
               t.parts.map((p) => ({ id: p.id, name: p.name, cost: moneyInput(p.cost), supplier: p.supplier_name ?? '' })),
             )
-          })
+          }, onFail)
       : supabase
           .from('cars')
           .select(carFields)
@@ -102,14 +110,14 @@ export default function TicketForm() {
             if (error) return setLoadError(error.message)
             if (!data) return setNotFound(true)
             setCar(data as unknown as CarInfo)
-          })
+          }, onFail)
     load.then(() => {
       if (!ignore) setLoading(false)
     })
     return () => {
       ignore = true
     }
-  }, [id, carId])
+  }, [id, carId, reload])
 
   // Suppliers used before, offered as suggestions. A convenience only: if this fails the list stays empty.
   useEffect(() => {
@@ -245,7 +253,7 @@ export default function TicketForm() {
   }
 
   if (loading) return <p className={ui.muted}>Loading…</p>
-  if (loadError) return <p className={ui.errorBox}>Couldn't load: {loadError}</p>
+  if (loadError) return <LoadError message={`Couldn't load: ${loadError}`} onRetry={() => setReload((n) => n + 1)} />
   if (notFound || !car)
     return (
       <div className="space-y-3">

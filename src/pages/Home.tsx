@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { ClientWithCars } from '../lib/types'
 import { searchClients } from '../lib/search'
-import { carLabel, clientName } from '../lib/format'
+import { carLabel, clientName, errorText } from '../lib/format'
 import { ui } from '../lib/ui'
+import LoadError from '../components/LoadError'
 
 export default function Home() {
   const [clients, setClients] = useState<ClientWithCars[] | null>(null)
@@ -21,11 +22,16 @@ export default function Home() {
       .select('*, cars(*)')
       .order('last_name')
       .order('first_name')
-      .then(({ data, error }) => {
-        if (ignore) return
-        if (error) setError(error.message)
-        else setClients(data as ClientWithCars[])
-      })
+      .then(
+        ({ data, error }) => {
+          if (ignore) return
+          if (error) setError(error.message)
+          else setClients(data as ClientWithCars[])
+        },
+        (err) => {
+          if (!ignore) setError(errorText(err))
+        },
+      )
     return () => {
       ignore = true
     }
@@ -54,14 +60,7 @@ export default function Home() {
         />
       </label>
 
-      {error && (
-        <div className={ui.errorBox}>
-          <p>Couldn't load clients: {error}</p>
-          <button onClick={() => setReload((n) => n + 1)} className={`${ui.btnSecondary} mt-2`}>
-            Try again
-          </button>
-        </div>
-      )}
+      {error && <LoadError message={`Couldn't load clients: ${error}`} onRetry={() => setReload((n) => n + 1)} />}
 
       {!clients && !error && <p className={ui.muted}>Loading clients…</p>}
 

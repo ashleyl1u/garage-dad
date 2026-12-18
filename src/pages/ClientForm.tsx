@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { cleanText, errorText } from '../lib/format'
 import { ui } from '../lib/ui'
+import LoadError from '../components/LoadError'
 import { useGoBack } from '../lib/nav'
 
 export default function ClientForm() {
@@ -19,32 +20,43 @@ export default function ClientForm() {
   const [phone, setPhone] = useState('')
   const [loading, setLoading] = useState(editing)
   const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [reload, setReload] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!id) return
     let ignore = false
+    setLoading(true)
+    setLoadError(null)
     supabase
       .from('clients')
       .select('first_name, last_name, phone')
       .eq('id', id)
       .maybeSingle()
-      .then(({ data, error }) => {
-        if (ignore) return
-        if (error) setError(error.message)
-        else if (!data) setNotFound(true)
-        else {
-          setFirstName(data.first_name)
-          setLastName(data.last_name)
-          setPhone(data.phone ?? '')
-        }
-        setLoading(false)
-      })
+      .then(
+        ({ data, error }) => {
+          if (ignore) return
+          if (error) setLoadError(error.message)
+          else if (!data) setNotFound(true)
+          else {
+            setFirstName(data.first_name)
+            setLastName(data.last_name)
+            setPhone(data.phone ?? '')
+          }
+          setLoading(false)
+        },
+        (err) => {
+          if (ignore) return
+          setLoadError(errorText(err))
+          setLoading(false)
+        },
+      )
     return () => {
       ignore = true
     }
-  }, [id])
+  }, [id, reload])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -82,6 +94,8 @@ export default function ClientForm() {
   }
 
   if (loading) return <p className={ui.muted}>Loading client…</p>
+  if (loadError)
+    return <LoadError message={`Couldn't load client: ${loadError}`} onRetry={() => setReload((n) => n + 1)} />
   if (notFound)
     return (
       <div className="space-y-3">

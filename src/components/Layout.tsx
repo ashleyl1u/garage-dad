@@ -1,12 +1,26 @@
+import { useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useGoBack } from '../lib/nav'
+import { errorText } from '../lib/format'
+import { ui } from '../lib/ui'
 
 export default function Layout() {
   const { pathname } = useLocation()
   // Installed on a phone's home screen there is no browser back button, so the header has one.
   const goBack = useGoBack('/')
   const isHome = pathname === '/'
+  const [signOutError, setSignOutError] = useState<string | null>(null)
+
+  async function signOut() {
+    setSignOutError(null)
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) setSignOutError(error.message)
+    } catch (err) {
+      setSignOutError(errorText(err))
+    }
+  }
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl">
@@ -24,13 +38,14 @@ export default function Layout() {
           Garage Tracker
         </Link>
         <button
-          onClick={() => supabase.auth.signOut()}
+          onClick={signOut}
           className="min-h-11 shrink-0 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium"
         >
           Sign out
         </button>
       </header>
       <main className="p-4">
+        {signOutError && <p className={`${ui.errorBox} mb-4`}>Couldn't sign out: {signOutError}</p>}
         <Outlet />
       </main>
     </div>

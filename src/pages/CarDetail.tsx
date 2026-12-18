@@ -5,6 +5,7 @@ import { STATUS_LABELS, type Car, type Client, type Ticket, type TicketStatus } 
 import { carLabel, clientName, formatDate, errorText } from '../lib/format'
 import { formatMoney } from '../lib/money'
 import { ui } from '../lib/ui'
+import LoadError from '../components/LoadError'
 import { useGoBack } from '../lib/nav'
 import StatusBadge from '../components/StatusBadge'
 
@@ -52,6 +53,10 @@ export default function CarDetail() {
         setTickets((ticketsRes.data ?? []) as unknown as TicketRow[])
       }
       setLoading(false)
+    }).catch((err) => {
+      if (ignore) return
+      setError(`Couldn't load car: ${errorText(err)}`)
+      setLoading(false)
     })
     return () => {
       ignore = true
@@ -94,15 +99,7 @@ export default function CarDetail() {
         </Link>
       </div>
     )
-  if (!car)
-    return (
-      <div className={ui.errorBox}>
-        <p>{error}</p>
-        <button onClick={() => setReload((n) => n + 1)} className={`${ui.btnSecondary} mt-2`}>
-          Try again
-        </button>
-      </div>
-    )
+  if (!car) return <LoadError message={error ?? "Couldn't load car."} onRetry={() => setReload((n) => n + 1)} />
 
   const hasTickets = tickets.length > 0
   const shown = filter === 'all' ? tickets : tickets.filter((t) => t.status === filter)
