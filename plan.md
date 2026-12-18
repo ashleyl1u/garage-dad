@@ -41,11 +41,11 @@ later phases refer to. Nothing in this phase has been run yet, so test as you go
 
 | Route | File | Purpose |
 | --- | --- | --- |
-| `/` | `src/pages/Home.tsx` | Client list, one search box, `+ Client` button, show-archived toggle |
+| `/` | `src/pages/Home.tsx` | Client list, one search box, `+ Client` button |
 | `/clients/new`, `/clients/:id/edit` | `src/pages/ClientForm.tsx` | Create and edit a client |
-| `/clients/:id` | `src/pages/ClientDetail.tsx` | Name, tap-to-call phone, edit, archive, the client's cars, `+ Car` |
+| `/clients/:id` | `src/pages/ClientDetail.tsx` | Name, tap-to-call phone, edit, delete, the client's cars, `+ Car` |
 | `/clients/:clientId/cars/new`, `/cars/:id/edit` | `src/pages/CarForm.tsx` | Create and edit a car |
-| `/cars/:id` | `src/pages/CarDetail.tsx` | Car details, edit, archive, and a "Job history" placeholder for Phase 1 |
+| `/cars/:id` | `src/pages/CarDetail.tsx` | Car details, edit, delete, and a "Job history" placeholder for Phase 1 |
 
 ### 0c. Build (one commit per bullet group)
 - [ ] **Plumbing:** add `react-router-dom`; add `public/_redirects` containing `/* /index.html 200`
@@ -57,14 +57,16 @@ later phases refer to. Nothing in this phase has been run yet, so test as you go
   - `src/lib/ui.ts`: shared Tailwind class names for inputs, buttons and cards (tap targets at least 44px).
   - `src/lib/search.ts`: a pure function that filters clients by every typed word across first name,
     last name, phone (also digits only, so "416555" matches "(416) 555-1234"), and each car's VIN,
-    make and model. Archived clients are excluded unless the toggle is on.
-- [ ] **Clients:** list with search, create/edit form, detail page, archive and unarchive.
-- [ ] **Cars:** create/edit form, detail page, archive and unarchive. A car belongs to exactly one client.
+    make and model.
+- [ ] **Clients:** list with search, create/edit form, detail page, delete.
+- [ ] **Cars:** create/edit form, detail page, delete. A car belongs to exactly one client.
 
 Rules for this phase:
 - Never send `user_id`. The database fills it from the logged-in user.
 - Trim all text. Store an empty phone or VIN as `null`. Uppercase the VIN. Year is 1900 to 2100 or empty.
-- Archive instead of delete. Archived items are hidden by default.
+- Deleting a client or car asks for confirmation naming it. The database refuses to delete a client with cars or a
+  car with tickets (`on delete restrict`, error code `23503`): show a plain message saying what to delete first.
+  Never send the unused `archived` column.
 - Every Supabase call handles `error`, shows it, and keeps what the user typed (FR11).
 - Every screen has loading and empty states.
 - Home loads all clients with their cars in one query and filters in the browser. That is fine while
@@ -74,7 +76,8 @@ Rules for this phase:
 
 ### 0d. Verify (manual, made-up data only)
 - [ ] Add a client with and without a phone. Add a car with and without year and VIN. Edit both.
-- [ ] Archive and unarchive a client and a car. Toggle "show archived" on Home and on the client page.
+- [ ] Delete a car, then its client. Try deleting a client that still has cars: it is blocked with a clear message.
+      Cancel a delete confirmation: nothing changes.
 - [ ] Search by first name, last name, partial phone digits, VIN, make, model, and two words together.
 - [ ] A deep URL such as `/cars/<id>` loads after a browser reload.
 - [ ] Turn Wi-Fi off and press Save: the error shows and the typed values stay.
@@ -84,7 +87,7 @@ Rules for this phase:
 - [ ] `npm run build` passes.
 - [ ] Update `CLAUDE.md` (Layout, Status, Next steps) so it matches the code, then commit.
 
-Done when: you can add, find, edit and archive a client and their cars on a phone-sized screen, all
+Done when: you can add, find, edit and delete a client and their cars on a phone-sized screen, all
 of the checks above pass, and `CLAUDE.md` describes what actually exists.
 
 ---
@@ -102,8 +105,8 @@ Goal: log a job in under a minute on a phone (PRD main flow).
 
 ### Tasks
 - [ ] Add `+ Ticket` button on Home (primary action, thumb-reachable) linking to `/tickets/new`.
-- [ ] `/tickets/new`: client search box (reuse Home search logic: extract it to `src/lib/search.ts`),
-      tap a client, then list their non-archived cars, tap one to continue. Include "+ New client"
+- [ ] `/tickets/new`: client search box (reuse `searchClients` from `src/lib/search.ts`),
+      tap a client, then list their cars, tap one to continue. Include "+ New client"
       and "+ New car" shortcuts that return to this flow afterwards.
 - [ ] `src/lib/money.ts`: `formatMoney(n)`, and `parseMoney(s)` that returns `number | null`
       and rejects negatives and more than 2 decimals.
@@ -159,7 +162,7 @@ FR9. The free Supabase plan has no automatic backups.
 - [ ] `fetchAll(table)` helper that pages with `.range(from, to)` in chunks of 1000 until empty,
       ordered by a stable column, so exports are never silently truncated.
 - [ ] "Export backup" button: download `clients.csv`, `cars.csv`, `tickets.csv`, `parts.csv`
-      (dated names, e.g. `garage-2026-12-16-clients.csv`). Include all columns including ids and archived rows.
+      (dated names, e.g. `garage-2026-12-16-clients.csv`). Include all columns including ids.
 - [ ] Show the last export date. Store in `localStorage` (note: per device and browser). Show a
       warning banner on Home if there has been no export for 7+ days.
 - [ ] Write a short restore procedure into `README.md` and test it once in a throwaway Supabase
@@ -216,8 +219,8 @@ No offline support, so no service worker is needed.
 - **Last-export date** lives in the browser only. Acceptable for version 1.
 
 ## Files this plan will add or change
-New: `src/lib/search.ts`, `src/lib/money.ts`, `src/lib/csv.ts`, `src/components/StatusBadge.tsx`,
+New: `src/lib/money.ts`, `src/lib/csv.ts`, `src/components/StatusBadge.tsx`,
 `src/pages/NewTicket.tsx`, `src/pages/TicketForm.tsx`, `src/pages/TicketDetail.tsx`,
 `src/pages/Settings.tsx`, `public/manifest.webmanifest`, icons.
-Changed: `src/App.tsx`, `src/pages/Home.tsx`, `src/pages/CarDetail.tsx`, `src/components/Layout.tsx`,
+Changed: `src/App.tsx`, `src/pages/Home.tsx`, `src/pages/CarDetail.tsx`, `src/components/Layout.tsx` (created in Phase 0),
 `index.html`, `README.md`, `CLAUDE.md` (update Status and Next steps as phases finish).

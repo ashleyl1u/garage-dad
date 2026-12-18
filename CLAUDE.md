@@ -35,6 +35,8 @@ clients -> cars -> tickets -> parts. Ticket has `status`
 (`quote` | `scheduled` | `in_progress` | `complete`, default `complete`),
 `total_charged` (typed by the user, never calculated), `job_date` (default today, local time).
 Part has `name`, `cost` (what the mechanic paid), `supplier_name`.
+The `archived` columns on clients and cars exist in the schema but are unused (archiving was dropped).
+The app never sends them.
 Every table has `user_id uuid default auth.uid()` and an RLS policy `user_id = auth.uid()`.
 The app never sends `user_id`; the database fills it in.
 
@@ -54,7 +56,8 @@ The app never sends `user_id`; the database fills it in.
 - Never use real client data in development. Use made-up records.
 - Keep RLS on for every table. A schema change needs matching RLS policy and
   `grant ... to authenticated` lines. Logged-out visitors must get nothing.
-- Archive, don't delete, clients and cars. Deleting a ticket or part needs a confirmation.
+- Deleting a client, car, ticket or part needs a confirmation naming it. The database blocks deleting
+  a client that has cars, or a car that has tickets; show that as a clear message.
 - Public sign-up stays disabled in Supabase. There is one user.
 - If a save fails, show the error and keep what the user typed.
 - Keep dependencies few. Prefer plain React state and Supabase queries over libraries.
