@@ -33,7 +33,11 @@ Read before building: `docs/PRD.md` (requirements) and `plan.md` (phased checkli
 - `src/lib/nav.ts`: `useGoBack(fallback)`: back one page if reached in the app, else replace with `fallback`.
   Used for Cancel, after saving an edit and after a delete, so history never holds a page twice.
 - `src/components/LoadError.tsx`: failed-load message with a Try again button, used on every screen.
-- `src/components/Icons.tsx` (inline stroke SVG icons, no library), `src/components/SearchBox.tsx` (client search).
+- `src/components/Icons.tsx` (inline stroke SVG icons, no library), `src/components/SearchBox.tsx` (client search),
+  `BottomAction.tsx` (a page's main add button, fixed to the bottom).
+- `src/components/ActionsMenu.tsx`: the ⋮ menu (Edit, Delete; a blocked item is greyed with the reason), placed in the
+  header through `HeaderActions.tsx` (a slot Layout provides). `ConfirmSheet.tsx`: the delete question, sliding up from
+  the bottom. Never use `window.confirm`: browsers can block it silently, and then nothing happens.
 - `src/lib/money.ts`: `formatMoney()` (CAD), `parseMoney()` (`number | null | 'invalid'`; rejects negatives,
   more than 2 decimals and values over `numeric(10,2)`), `moneyInput()`.
 - `src/components/StatusBadge.tsx`: ticket status as colour plus text.
@@ -51,12 +55,12 @@ Routes and pages (`src/pages/`):
 | --- | --- |
 | `/` | `Home.tsx`: Sign out, search, round `+` (new client), Jobs today and Jobs this week counts, client list, `New job` fixed at the bottom |
 | `/clients/new`, `/clients/:id/edit` | `ClientForm.tsx` (`?next=ticket`: after create, go on to pick a car) |
-| `/clients/:id` | `ClientDetail.tsx`: tap-to-call, edit, delete (blocked while it has cars), cars with last job date (ignoring future dates), `+ Car` |
+| `/clients/:id` | `ClientDetail.tsx`: phone row with a round call button (`tel:`), ⋮ menu (edit, delete: blocked while it has cars), cars with last job date (ignoring future dates), `New car` fixed at the bottom |
 | `/clients/:clientId/cars/new`, `/cars/:id/edit` | `CarForm.tsx` (a car's client never changes; `?next=ticket`: after create, open the ticket form) |
-| `/cars/:id` | `CarDetail.tsx`: details, owner link, edit, job history timeline newest first with status filter, `New job for this car` fixed at the bottom, delete at the end (blocked while it has jobs) |
-| `/tickets/new` | `NewTicket.tsx`: pick a client, then (`?client=<id>`) one of their cars; `+ New client`, `+ New car` |
+| `/cars/:id` | `CarDetail.tsx`: details, owner link, ⋮ menu (edit, delete: blocked while it has jobs), job history timeline newest first with status filter, `New job for this car` fixed at the bottom |
+| `/tickets/new` | `NewTicket.tsx`: pick a client, then (`?client=<id>`) one of their cars; `New client` / `New car` fixed at the bottom |
 | `/cars/:carId/tickets/new`, `/tickets/:id/edit` | `TicketForm.tsx`: job, status, total, date, parts (removing a saved part asks inside its row, not a browser pop-up), notes; Save and Cancel fixed at the bottom. After creating from the new-job flow the car page is put behind the new job, so Back goes to the car |
-| `/tickets/:id` | `TicketDetail.tsx`: details, parts, notes, edit, confirmed delete |
+| `/tickets/:id` | `TicketDetail.tsx`: details, parts, notes, ⋮ menu (edit, confirmed delete) |
 | `*` | Inline "Page not found" in `App.tsx` |
 
 `src/pages/Login.tsx` is shown outside the router when signed out.
@@ -93,7 +97,7 @@ The app never sends `user_id`; the database fills it in.
 - Never use real client data in development. Use made-up records.
 - Keep RLS on for every table. A schema change needs matching RLS policy and
   `grant ... to authenticated` lines. Logged-out visitors must get nothing.
-- Deleting a client, car, ticket or part needs a confirmation naming it. The database blocks deleting
+- Deleting a client, car, ticket or part needs a confirmation naming it (`ConfirmSheet`, or in the part's row; never `window.confirm`). The database blocks deleting
   a client that has cars, or a car that has tickets; show that as a clear message.
 - Public sign-up stays disabled in Supabase. There is one user.
 - If a save fails, show the error and keep what the user typed.
