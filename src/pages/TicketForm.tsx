@@ -136,6 +136,16 @@ export default function TicketForm() {
     }
   }, [])
 
+  /** Remove a part row. A part already saved asks first, naming it, since Save then deletes it for good. */
+  function removePart(row: PartRow) {
+    const saved = savedParts.current.get(row.id)
+    if (saved) {
+      const name = row.name.trim() || saved.name
+      if (!window.confirm(`Remove the part "${name}"? It is deleted when you save the job.`)) return
+    }
+    setParts((rows) => rows.filter((r) => r.id !== row.id))
+  }
+
   function updatePart(rowId: string, field: keyof Omit<PartRow, 'id'>, value: string) {
     setParts((rows) => rows.map((r) => (r.id === rowId ? { ...r, [field]: value } : r)))
   }
@@ -354,7 +364,7 @@ export default function TicketForm() {
                 </label>
                 <button
                   type="button"
-                  onClick={() => setParts((rows) => rows.filter((r) => r.id !== row.id))}
+                  onClick={() => removePart(row)}
                   aria-label={`Remove part ${i + 1}`}
                   className={`${ui.btnDanger} w-11 px-0`}
                 >
