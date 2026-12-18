@@ -137,7 +137,7 @@ statement (part ids are made in the browser) instead of separate insert and upda
       (FR6): tickets newest first (`job_date` desc, then `created_at` desc), each row showing job name,
       date, status badge, total charged and part count, linking to the ticket. Status filter chips
       (All, Quote, Scheduled, In progress, Complete). "+ Ticket" button for this car.
-- [ ] (Deferred to Phase 2) Update `src/pages/ClientDetail.tsx` only if useful: show a "last job" date per car.
+- [x] (Done in Phase 2) Update `src/pages/ClientDetail.tsx` only if useful: show a "last job" date per car.
 - [x] Manual test: log a job with 0, 1 and 3 parts; edit it; change status; delete it; try empty and
       weird input (very long notes, cost "12.345", name with quotes).
 - [x] Time a job entry on a phone-sized viewport. Target under a minute. Cut fields from the
@@ -147,13 +147,20 @@ statement (part ids are made in the browser) instead of separate insert and upda
 ---
 
 ## Phase 2: Polish the daily flow
-- [ ] Loading and empty states on every screen. No blank pages.
-- [ ] Every Supabase call handles `error` and shows it.
-- [ ] Tap targets at least 44px. Test on a ~375px wide viewport.
-- [ ] `tel:` links work on phone. Notes support line breaks (`whitespace-pre-wrap`).
-- [ ] Home shows a short "Recent tickets" list below search (latest 5) if it keeps entry fast. Optional.
-- [ ] Back navigation works with the phone back button on every screen.
-- [ ] Commit: "Polish".
+Status (Dec 2026): done and checked by hand on a computer and a phone. PR #4.
+Also done in this phase: a design pass (white look, header with Back and the page name, ⋮ menu for Edit and
+Delete, slide-up delete question instead of `window.confirm`, bottom add buttons, Jobs today and this week on
+Home), last job date per car, phone numbers shown as (XXX) XXX-XXXX, and changing a job's status and date
+in place on the job page.
+
+- [x] Loading and empty states on every screen. No blank pages.
+- [x] Every Supabase call handles `error` and shows it.
+- [x] Tap targets at least 44px. Test on a ~375px wide viewport.
+- [x] `tel:` links work on phone. Notes support line breaks (`whitespace-pre-wrap`).
+- [x] Home shows a short "Recent tickets" list below search (latest 5) if it keeps entry fast. Optional.
+      Dropped: Home shows Jobs today and Jobs this week counts instead.
+- [x] Back navigation works with the phone back button on every screen.
+- [x] Commit: one commit per working step instead (see CLAUDE.md).
 
 ---
 

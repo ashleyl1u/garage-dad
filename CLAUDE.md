@@ -118,13 +118,16 @@ confirmed delete), checked by hand including on a phone-sized screen and the log
 Archiving was dropped in favour of confirmed delete.
 Phase 1 (Dec 2026): tickets with parts, job history, new-job flow, checked by hand including on a phone-sized
 screen, the save failure paths and the logged-out security test on tickets and parts.
+Phase 2 (Dec 2026): polish and design pass (error handling everywhere, Back navigation, white look, ⋮ menu,
+slide-up delete question, status and date changed in place on the job page), checked by hand on a computer
+and a phone. PR #4.
 Not built: export, PWA, deploy.
 
 ## Next steps
-Follow `plan.md` in order. Current phase: **Phase 2** (polish).
+Follow `plan.md` in order. Current phase: **Phase 3** (CSV backup export and a tested restore).
 1. Phase 0: clients and cars. Done.
 2. Phase 1: tickets with parts, and the car's job history. Done.
-3. Phase 2: polish.
+3. Phase 2: polish. Done.
 4. Phase 3: CSV backup export and a tested restore (required before real data).
 5. Phase 4: installable on a phone (PWA).
 6. Phase 5: deploy to Cloudflare Pages (set the two `VITE_` variables there; confirm its terms allow this use).
