@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { ClientWithCars } from '../lib/types'
 import { searchClients } from '../lib/search'
-import { carLabel, clientName, errorText, thisWeekLocal, todayLocal } from '../lib/format'
+import { carLabel, clientName, errorText, formatPhone, thisWeekLocal, todayLocal } from '../lib/format'
 import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
 import BottomAction from '../components/BottomAction'
@@ -96,7 +96,7 @@ export default function Home() {
               <Link to={`/clients/${c.id}`} className={ui.listRow}>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[17px] font-semibold text-gray-900">{clientName(c)}</span>
-                  {c.phone && <span className="block text-sm text-neutral-600">{c.phone}</span>}
+                  {c.phone && <span className="block text-sm text-neutral-600">{formatPhone(c.phone)}</span>}
                   {c.cars.length > 0 && (
                     <span className="block text-sm text-neutral-600">{c.cars.map((car) => carLabel(car)).join(', ')}</span>
                   )}

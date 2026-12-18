@@ -45,3 +45,14 @@ export function thisWeekLocal(today = new Date()): { start: string; end: string 
   const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6)
   return { start: localIso(start), end: localIso(end) }
 }
+
+/**
+ * Show a phone number as "(416) 555-0142". Only for display: the number is stored as typed.
+ * 10 digits, or 11 starting with 1, are formatted; anything else (an extension, a foreign number) shows as typed.
+ */
+export function formatPhone(phone: string): string {
+  let d = phone.replace(/\D/g, '')
+  if (d.length === 11 && d.startsWith('1')) d = d.slice(1)
+  if (d.length !== 10) return phone
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`
+}

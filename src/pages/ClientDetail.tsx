@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Car, Client } from '../lib/types'
-import { carLabel, clientName, errorText, formatDate, todayLocal } from '../lib/format'
+import { carLabel, clientName, errorText, formatDate, formatPhone, todayLocal } from '../lib/format'
 import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
 import { ChevronRight, Pencil, Phone, Trash } from '../components/Icons'
@@ -130,7 +130,7 @@ export default function ClientDetail() {
         <div className="flex items-center gap-3 rounded-3xl bg-neutral-100 py-3.5 pr-3.5 pl-5">
           <span className="min-w-0 flex-1">
             <span className="block text-sm text-neutral-600">Phone</span>
-            <span className="block text-lg font-semibold break-words text-gray-900">{client.phone ?? 'No phone number'}</span>
+            <span className="block text-lg font-semibold break-words text-gray-900">{client.phone ? formatPhone(client.phone) : 'No phone number'}</span>
           </span>
           {client.phone && (
             <a
