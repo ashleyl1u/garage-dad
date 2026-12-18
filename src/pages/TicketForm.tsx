@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { STATUS_LABELS, type Car, type Client, type TicketStatus } from '../lib/types'
 import { carLabel, cleanText, clientName, errorText, todayLocal } from '../lib/format'
@@ -45,6 +45,8 @@ export default function TicketForm() {
   const { id, carId } = useParams()
   const editing = Boolean(id)
   const navigate = useNavigate()
+  // Set by the car page's "+ Job" link: the car page is then already the page behind this form.
+  const fromCar = (useLocation().state as { fromCar?: boolean } | null)?.fromCar === true
   const goBack = useGoBack(id ? `/tickets/${id}` : `/cars/${carId}`)
 
   const [car, setCar] = useState<CarInfo | null>(null)
@@ -259,7 +261,12 @@ export default function TicketForm() {
     }
     // After an edit, go back to the page it was opened from, so that page isn't in the history twice.
     if (editing) goBack()
-    else navigate(`/tickets/${result.id}`, { replace: true })
+    else if (fromCar) navigate(`/tickets/${result.id}`, { replace: true })
+    else {
+      // From the new-job flow: put the car page behind the new job, so Back goes to the car's history.
+      navigate(`/cars/${car.id}`, { replace: true })
+      navigate(`/tickets/${result.id}`)
+    }
   }
 
   if (loading) return <p className={ui.muted}>Loading…</p>

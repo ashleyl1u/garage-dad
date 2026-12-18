@@ -139,7 +139,7 @@ export default function CarDetail() {
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className={ui.sectionTitle}>Job history</h2>
-          <Link to={`/cars/${car.id}/tickets/new`} className={ui.btnPrimary}>
+          <Link to={`/cars/${car.id}/tickets/new`} state={{ fromCar: true }} className={ui.btnPrimary}>
             + Job
           </Link>
         </div>
