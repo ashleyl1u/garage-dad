@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { STATUS_LABELS, type Car, type Client, type TicketStatus } from '../lib/types'
 import { carLabel, cleanText, clientName, errorText, todayLocal } from '../lib/format'
 import { moneyInput, parseMoney } from '../lib/money'
-import { ui } from '../lib/ui'
+import { statusBadge, ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
 import { useGoBack } from '../lib/nav'
 
@@ -282,18 +282,19 @@ export default function TicketForm() {
     )
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
+    // Bottom padding keeps the last field clear of the Save bar fixed to the bottom of the screen.
+    <form onSubmit={handleSubmit} className="space-y-5 pb-32">
+      <div className="space-y-2">
         <h1 className={ui.pageTitle}>{editing ? 'Edit job' : 'New job'}</h1>
-        <p className={`${ui.muted} flex flex-wrap items-center gap-x-2`}>
-          <Link to={`/cars/${car.id}`} className={ui.link}>
+        {/* Which car this job is for, so it can't be logged against the wrong one. */}
+        <div className="flex flex-col items-start rounded-lg bg-gray-900 px-4 py-2 text-white">
+          <Link to={`/cars/${car.id}`} className={`${ui.link} text-xl font-semibold underline-offset-4`}>
             {carLabel(car)}
           </Link>
-          <span aria-hidden="true">·</span>
-          <Link to={`/clients/${car.clients.id}`} className={ui.link}>
+          <Link to={`/clients/${car.clients.id}`} className={`${ui.link} text-gray-200 underline-offset-4`}>
             {clientName(car.clients)}
           </Link>
-        </p>
+        </div>
       </div>
 
       <label className="block">
@@ -312,33 +313,30 @@ export default function TicketForm() {
       <fieldset>
         <legend className={ui.label}>Status</legend>
         <div className="mt-1 grid grid-cols-2 gap-2">
-          {STATUSES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={status === s}
-              onClick={() => setStatus(s)}
-              className={status === s ? ui.btnPrimary : ui.btnSecondary}
-            >
-              {STATUS_LABELS[s]}
-            </button>
-          ))}
+          {STATUSES.map((s) => {
+            const on = status === s
+            return (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setStatus(s)}
+                className={`${ui.option} ${on ? `${statusBadge[s]} font-semibold` : ui.optionOff}`}
+              >
+                {on && <span aria-hidden="true">✓</span>}
+                {STATUS_LABELS[s]}
+              </button>
+            )
+          })}
         </div>
       </fieldset>
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
           <span className={ui.label}>
-            Total charged <span className="font-normal text-gray-600">(optional)</span>
+            Total charged <span className="font-normal text-gray-700">(optional)</span>
           </span>
-          <input
-            inputMode="decimal"
-            value={total}
-            onChange={(e) => setTotal(e.target.value)}
-            autoComplete="off"
-            placeholder="$"
-            className={ui.input}
-          />
+          <MoneyInput value={total} onChange={setTotal} />
         </label>
         <label className="block">
           <span className={ui.label}>Date</span>
@@ -354,70 +352,65 @@ export default function TicketForm() {
 
       <section className="space-y-2">
         <h2 className={ui.sectionTitle}>Parts</h2>
-        {parts.length === 0 && <p className={ui.muted}>No parts.</p>}
-        <ul className="space-y-3">
-          {parts.map((row, i) => (
-            <li key={row.id} className={`${ui.card} space-y-2`}>
-              <div className="flex items-end gap-2">
-                <label className="block flex-1">
-                  <span className={ui.label}>Part {i + 1} name</span>
-                  <input
-                    value={row.name}
-                    onChange={(e) => updatePart(row.id, 'name', e.target.value)}
-                    autoComplete="off"
-                    autoCapitalize="sentences"
-                    className={ui.input}
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => removePart(row)}
-                  aria-label={`Remove part ${i + 1}`}
-                  className={`${ui.btnDanger} w-11 px-0`}
-                >
-                  ✕
-                </button>
-              </div>
-              <div className="grid grid-cols-[2fr_3fr] gap-2">
-                <label className="block">
-                  <span className={ui.label}>Cost</span>
-                  <input
-                    inputMode="decimal"
-                    value={row.cost}
-                    onChange={(e) => updatePart(row.id, 'cost', e.target.value)}
-                    autoComplete="off"
-                    placeholder="$"
-                    className={ui.input}
-                  />
-                </label>
-                <label className="block">
-                  <span className={ui.label}>Supplier</span>
-                  <input
-                    value={row.supplier}
-                    onChange={(e) => updatePart(row.id, 'supplier', e.target.value)}
-                    list="supplier-list"
-                    autoComplete="off"
-                    autoCapitalize="words"
-                    className={ui.input}
-                  />
-                </label>
-              </div>
-            </li>
-          ))}
-        </ul>
+        {parts.length > 0 && (
+          <ul className="space-y-2">
+            {parts.map((row, i) => (
+              <li key={row.id} className="space-y-2 rounded-lg border border-gray-300 bg-white p-3">
+                <div className="flex items-end gap-2">
+                  <label className="block flex-1">
+                    <span className={ui.label}>Part {i + 1}</span>
+                    <input
+                      value={row.name}
+                      onChange={(e) => updatePart(row.id, 'name', e.target.value)}
+                      autoComplete="off"
+                      autoCapitalize="sentences"
+                      placeholder="Name"
+                      className={ui.input}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => removePart(row)}
+                    aria-label={`Remove part ${i + 1}`}
+                    className={ui.btnRemove}
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div className="grid grid-cols-[2fr_3fr] gap-2">
+                  <label className="block">
+                    <span className={ui.label}>Cost</span>
+                    <MoneyInput value={row.cost} onChange={(v) => updatePart(row.id, 'cost', v)} />
+                  </label>
+                  <label className="block">
+                    <span className={ui.label}>Supplier</span>
+                    <input
+                      value={row.supplier}
+                      onChange={(e) => updatePart(row.id, 'supplier', e.target.value)}
+                      list="supplier-list"
+                      autoComplete="off"
+                      autoCapitalize="words"
+                      className={ui.input}
+                    />
+                  </label>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
         <datalist id="supplier-list">
           {suppliers.map((name) => (
             <option key={name} value={name} />
           ))}
         </datalist>
-        <button type="button" onClick={() => setParts((rows) => [...rows, emptyRow()])} className={`${ui.btnSecondary} w-full`}>
+        <button type="button" onClick={() => setParts((rows) => [...rows, emptyRow()])} className={ui.btnAdd}>
           + Add part
         </button>
       </section>
 
       <label className="block">
         <span className={ui.label}>
-          Notes <span className="font-normal text-gray-600">(optional)</span>
+          Notes <span className="font-normal text-gray-700">(optional)</span>
         </span>
         <textarea
           value={notes}
@@ -428,16 +421,42 @@ export default function TicketForm() {
         />
       </label>
 
-      {error && <p className={`${ui.errorBox} whitespace-pre-line`}>{error}</p>}
-
-      <div className="flex gap-3">
-        <button type="submit" disabled={saving} className={`${ui.btnPrimary} flex-1`}>
-          {saving ? 'Saving…' : 'Save job'}
-        </button>
-        <button type="button" onClick={goBack} className={ui.btnSecondary}>
-          Cancel
-        </button>
+      {/* Save is always in reach, and any error shows right above it. */}
+      <div className={ui.bottomBar}>
+        <div className="mx-auto max-w-2xl space-y-2">
+          {error && (
+            <p role="alert" className={`${ui.errorBox} max-h-32 overflow-y-auto whitespace-pre-line`}>
+              {error}
+            </p>
+          )}
+          <div className="flex gap-3">
+            <button type="submit" disabled={saving} className={`${ui.btnPrimary} flex-1`}>
+              {saving ? 'Saving…' : 'Save job'}
+            </button>
+            <button type="button" onClick={goBack} className={ui.btnSecondary}>
+              Cancel
+            </button>
+          </div>
+        </div>
       </div>
     </form>
+  )
+}
+
+/** An amount input with a "$" in front. Keeps the typed text as is; parseMoney checks it on Save. */
+function MoneyInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <span className="relative block">
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-lg text-gray-700">
+        $
+      </span>
+      <input
+        inputMode="decimal"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete="off"
+        className={ui.inputMoney}
+      />
+    </span>
   )
 }

@@ -2,16 +2,26 @@
 import type { TicketStatus } from './types'
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600'
-const btnBase = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-base font-medium disabled:opacity-50 ${focus}`
+// Button shape without padding or weight, for buttons that set their own.
+const btnCore = `inline-flex min-h-11 items-center justify-center rounded-lg text-base disabled:opacity-50 ${focus}`
+const btnBase = `${btnCore} px-4 font-medium`
+const inputBase = `mt-1 block min-h-11 w-full rounded-lg border border-gray-300 bg-white ${focus}`
 
 export const ui = {
   pageTitle: 'text-2xl font-semibold',
   sectionTitle: 'text-lg font-semibold',
   label: 'block text-sm font-medium',
-  input: `mt-1 block min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base ${focus}`,
+  input: `${inputBase} px-3 text-base`,
+  // Money: leaves room on the left for a "$" placed over the input (see MoneyInput in TicketForm).
+  inputMoney: `${inputBase} pr-3 pl-7 text-lg font-semibold tabular-nums`,
   btnPrimary: `${btnBase} bg-gray-900 text-white`,
   btnSecondary: `${btnBase} border border-gray-300 bg-white text-gray-900`,
   btnDanger: `${btnBase} border border-red-300 bg-white text-red-700`,
+  // Square ✕ button that removes a row.
+  btnRemove: `${btnCore} w-11 shrink-0 border border-red-300 bg-white font-medium text-red-700`,
+  // One choice in a group (the job status). Add statusBadge colours when selected.
+  option: `${btnCore} gap-1.5 border-2 px-3`,
+  optionOff: 'border-gray-300 bg-white font-medium text-gray-900',
   // Dashed outline: adds something new (a client, a car, a part).
   btnAdd: `${btnBase} w-full border-2 border-dashed border-gray-400 bg-white text-gray-900 active:bg-gray-100`,
   card: 'block rounded-lg border border-gray-300 bg-white p-4',
