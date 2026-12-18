@@ -35,7 +35,7 @@ export const ui = {
   optionOff: 'bg-neutral-100 font-medium text-gray-900',
   // Dashed outline: adds something new (a client, a car, a part).
   btnAdd: `${btnBase} w-full border-2 border-dashed border-neutral-300 bg-white text-gray-900 active:bg-neutral-50`,
-  card: 'block rounded-3xl border border-neutral-200 bg-white p-4',
+  card: 'rounded-3xl border border-neutral-200 bg-white p-4',
   cardLink: `block ${cardBase}`,
   // A row in a list, separated by a thin line; content on the left, a chevron on the right.
   listRow: `flex min-h-16 w-full items-center gap-3 border-t border-neutral-200 py-3 text-left active:bg-neutral-50 ${focus}`,

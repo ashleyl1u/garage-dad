@@ -150,7 +150,7 @@ export default function CarForm() {
 
       <label className="block">
         <span className={ui.label}>
-          Year <span className="font-normal text-gray-600">(optional)</span>
+          Year <span className="font-normal text-neutral-600">(optional)</span>
         </span>
         <input
           inputMode="numeric"
@@ -185,7 +185,7 @@ export default function CarForm() {
       </label>
       <label className="block">
         <span className={ui.label}>
-          VIN <span className="font-normal text-gray-600">(optional)</span>
+          VIN <span className="font-normal text-neutral-600">(optional)</span>
         </span>
         <input
           value={vin}

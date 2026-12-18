@@ -6,6 +6,7 @@ import { carLabel, cleanText, clientName, errorText, todayLocal } from '../lib/f
 import { moneyInput, parseMoney } from '../lib/money'
 import { statusBadge, ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
+import { Check, Close, Plus } from '../components/Icons'
 import { useGoBack } from '../lib/nav'
 
 type CarInfo = Pick<Car, 'id' | 'year' | 'make' | 'model'> & {
@@ -289,17 +290,16 @@ export default function TicketForm() {
   return (
     // Bottom padding keeps the last field clear of the Save bar fixed to the bottom of the screen.
     <form onSubmit={handleSubmit} noValidate className="space-y-5 pb-32">
-      <div className="space-y-2">
-        <h1 className={ui.pageTitle}>{editing ? 'Edit job' : 'New job'}</h1>
-        {/* Which car this job is for, so it can't be logged against the wrong one. */}
-        <div className={`${ui.card} flex flex-col items-start`}>
-          <Link to={`/cars/${car.id}`} className={`${ui.link} text-xl font-semibold underline-offset-4`}>
-            {carLabel(car)}
-          </Link>
-          <Link to={`/clients/${car.clients.id}`} className={`${ui.link} underline-offset-4`}>
-            {clientName(car.clients)}
-          </Link>
-        </div>
+      {/* The header already shows "New job" or "Edit job"; this names the page for screen readers. */}
+      <h1 className="sr-only">{editing ? 'Edit job' : 'New job'}</h1>
+      {/* Which car this job is for, so it can't be logged against the wrong one. */}
+      <div className={`${ui.card} flex flex-col items-start`}>
+        <Link to={`/cars/${car.id}`} className={`${ui.link} text-2xl font-semibold tracking-tight`}>
+          {carLabel(car)}
+        </Link>
+        <Link to={`/clients/${car.clients.id}`} className={`${ui.link} text-neutral-700`}>
+          {clientName(car.clients)}
+        </Link>
       </div>
 
       <label className="block">
@@ -328,7 +328,7 @@ export default function TicketForm() {
                 onClick={() => setStatus(s)}
                 className={`${ui.option} ${on ? `${statusBadge[s]} font-semibold` : ui.optionOff}`}
               >
-                {on && <span aria-hidden="true">✓</span>}
+                {on && <Check className="size-4" />}
                 {STATUS_LABELS[s]}
               </button>
             )
@@ -339,7 +339,7 @@ export default function TicketForm() {
       <div className="grid grid-cols-2 gap-3">
         <label className="block min-w-0">
           <span className={ui.label}>
-            Total charged <span className="font-normal text-gray-700">(optional)</span>
+            Total charged <span className="font-normal text-neutral-600">(optional)</span>
           </span>
           <MoneyInput value={total} onChange={setTotal} />
         </label>
@@ -360,7 +360,7 @@ export default function TicketForm() {
         {parts.length > 0 && (
           <ul className="space-y-2">
             {parts.map((row, i) => (
-              <li key={row.id} className="space-y-2 rounded-lg border border-airy bg-white p-3">
+              <li key={row.id} className="space-y-3 rounded-3xl border border-neutral-200 bg-white p-4">
                 <div className="flex items-end gap-2">
                   <label className="block flex-1">
                     <span className={ui.label}>Part {i + 1}</span>
@@ -380,11 +380,11 @@ export default function TicketForm() {
                     aria-expanded={confirmRemove === row.id}
                     className={ui.btnRemove}
                   >
-                    ✕
+                    <Close className="size-5" />
                   </button>
                 </div>
                 {confirmRemove === row.id && (
-                  <div role="alert" className="space-y-2 rounded-lg border border-red-300 bg-red-50 p-3">
+                  <div role="alert" className="space-y-2 rounded-2xl border border-red-200 bg-red-50 p-3">
                     <p className="text-base text-red-900">
                       Remove the part "{row.name.trim() || savedParts.current.get(row.id)?.name}"? It is deleted when
                       you save the job.
@@ -425,14 +425,15 @@ export default function TicketForm() {
             <option key={name} value={name} />
           ))}
         </datalist>
-        <button type="button" onClick={() => setParts((rows) => [...rows, emptyRow()])} className={ui.btnAdd}>
-          + Add part
+        <button type="button" onClick={() => setParts((rows) => [...rows, emptyRow()])} className={`${ui.btnAdd} gap-2`}>
+          <Plus />
+          Add part
         </button>
       </section>
 
       <label className="block">
         <span className={ui.label}>
-          Notes <span className="font-normal text-gray-700">(optional)</span>
+          Notes <span className="font-normal text-neutral-600">(optional)</span>
         </span>
         <textarea
           value={notes}
@@ -469,7 +470,7 @@ export default function TicketForm() {
 function MoneyInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
     <span className="relative block">
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-lg text-gray-700">
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-lg text-neutral-600">
         $
       </span>
       <input

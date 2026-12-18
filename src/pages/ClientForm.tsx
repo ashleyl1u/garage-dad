@@ -134,7 +134,7 @@ export default function ClientForm() {
       </label>
       <label className="block">
         <span className={ui.label}>
-          Phone <span className="font-normal text-gray-600">(optional)</span>
+          Phone <span className="font-normal text-neutral-600">(optional)</span>
         </span>
         <input
           type="tel"
