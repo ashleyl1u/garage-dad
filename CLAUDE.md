@@ -26,7 +26,11 @@ Read before building: `docs/PRD.md` (requirements) and `plan.md` (phased checkli
 - `src/main.tsx` shows a setup message if the `.env` values are missing.
 - `src/App.tsx` login gate: shows `Login` when signed out; when signed in, renders the routes
   (`react-router-dom`) inside `src/components/Layout.tsx` (header, home link, sign-out).
-- `src/lib/format.ts`: `clientName()`, `carLabel()`, `cleanText()` (trim, empty becomes null).
+- `src/lib/format.ts`: `clientName()`, `carLabel()`, `cleanText()` (trim, empty becomes null),
+  `todayLocal()` (YYYY-MM-DD in local time, never UTC), `formatDate()`.
+- `src/lib/money.ts`: `formatMoney()` (CAD), `parseMoney()` (`number | null | 'invalid'`; rejects negatives,
+  more than 2 decimals and values over `numeric(10,2)`), `moneyInput()`.
+- `src/components/StatusBadge.tsx`: ticket status as colour plus text.
 - `src/lib/ui.ts`: shared Tailwind class names (`ui.input`, `ui.btnPrimary`, `ui.card`, `ui.errorBox`, ...).
 - `src/lib/search.ts`: `searchClients(clients, query)`. Every word must match name, phone (also by digits),
   or a car's VIN, make or model. Pure function, filters in the browser.
@@ -36,14 +40,23 @@ Routes and pages (`src/pages/`):
 
 | Route | Page |
 | --- | --- |
-| `/` | `Home.tsx`: client list with search, `+ Client` |
-| `/clients/new`, `/clients/:id/edit` | `ClientForm.tsx` |
+| `/` | `Home.tsx`: client list with search, `+ Client`, `+ New job` fixed at the bottom |
+| `/clients/new`, `/clients/:id/edit` | `ClientForm.tsx` (`?next=ticket`: after create, go on to pick a car) |
 | `/clients/:id` | `ClientDetail.tsx`: tap-to-call, edit, delete (blocked while it has cars), cars, `+ Car` |
-| `/clients/:clientId/cars/new`, `/cars/:id/edit` | `CarForm.tsx` (a car's client never changes) |
-| `/cars/:id` | `CarDetail.tsx`: details, owner link, edit, delete, "Job history" placeholder for Phase 1 |
+| `/clients/:clientId/cars/new`, `/cars/:id/edit` | `CarForm.tsx` (a car's client never changes; `?next=ticket`: after create, open the ticket form) |
+| `/cars/:id` | `CarDetail.tsx`: details, owner link, edit, delete (blocked while it has jobs), job history newest first with status filter, `+ Job` |
+| `/tickets/new` | `NewTicket.tsx`: pick a client, then (`?client=<id>`) one of their cars; `+ New client`, `+ New car` |
+| `/cars/:carId/tickets/new`, `/tickets/:id/edit` | `TicketForm.tsx`: job, status, total, date, parts, notes |
+| `/tickets/:id` | `TicketDetail.tsx`: details, parts, notes, edit, confirmed delete |
 | `*` | Inline "Page not found" in `App.tsx` |
 
 `src/pages/Login.tsx` is shown outside the router when signed out.
+
+Saving a ticket (`TicketForm.tsx`, `save()`): part ids are made in the browser, so a retried save upserts
+instead of duplicating. Create inserts the ticket, then all parts in one statement; if the parts fail, the
+ticket is deleted again, and if that delete fails the next Save updates that ticket. Edit updates the ticket,
+upserts new and changed parts, then deletes removed parts, so a failure never loses an existing part.
+The UI says "job" for a ticket.
 
 ## Data model (see schema.sql)
 clients -> cars -> tickets -> parts. Ticket has `status`
@@ -90,12 +103,14 @@ Done and checked by hand: Supabase project, schema (tables, grants, RLS), login,
 handling. Phase 0 (Dec 2026): routing, client and car screens (list, search, create, edit,
 confirmed delete), checked by hand including on a phone-sized screen and the logged-out security test.
 Archiving was dropped in favour of confirmed delete.
-Not built: tickets, export, PWA, deploy.
+Phase 1 (Dec 2026): tickets with parts, job history, new-job flow. Built and type-checked, NOT yet checked by
+hand (no phone-sized test, no failure-path test, no logged-out test on tickets and parts).
+Not built: export, PWA, deploy.
 
 ## Next steps
-Follow `plan.md` in order. Current phase: **Phase 1** (tickets with parts, and the car's job history).
+Follow `plan.md` in order. Current phase: **Phase 1**, manual testing (the checks in `plan.md` Phase 1).
 1. Phase 0: clients and cars. Done.
-2. Phase 1: tickets with parts, and the car's job history.
+2. Phase 1: tickets with parts, and the car's job history. Built; manual testing left.
 3. Phase 2: polish.
 4. Phase 3: CSV backup export and a tested restore (required before real data).
 5. Phase 4: installable on a phone (PWA).

@@ -95,6 +95,11 @@ of the checks above pass, and `CLAUDE.md` describes what actually exists.
 ## Phase 1: Tickets with parts (core of the app)
 Goal: log a job in under a minute on a phone (PRD main flow).
 
+Status (Dec 2026): all tasks below are built on `feat/phase-1-tickets` and pass `npm run build`, except the
+optional "last job" on ClientDetail (deferred to Phase 2). Boxes stay unticked until checked by hand.
+Differences from the text below: the UI says "job" for a ticket; edits upsert new and changed parts in one
+statement (part ids are made in the browser) instead of separate insert and update calls.
+
 ### Routes to add
 | Route | Screen |
 | --- | --- |
