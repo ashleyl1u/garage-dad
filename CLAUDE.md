@@ -25,9 +25,12 @@ Read before building: `docs/PRD.md` (requirements) and `plan.md` (phased checkli
 - `src/auth/AuthProvider.tsx` session context.
 - `src/main.tsx` shows a setup message if the `.env` values are missing.
 - `src/App.tsx` login gate: shows `Login` when signed out; when signed in, renders the routes
-  (`react-router-dom`) inside `src/components/Layout.tsx` (header, home link, sign-out).
+  (`react-router-dom`) inside `src/components/Layout.tsx` (header with Back button except on Home, home link, sign-out).
 - `src/lib/format.ts`: `clientName()`, `carLabel()`, `cleanText()` (trim, empty becomes null),
-  `todayLocal()` (YYYY-MM-DD in local time, never UTC), `formatDate()`.
+  `todayLocal()` (YYYY-MM-DD in local time, never UTC), `formatDate()`, `errorText()` (message from anything thrown).
+- `src/lib/nav.ts`: `useGoBack(fallback)`: back one page if reached in the app, else replace with `fallback`.
+  Used for Cancel, after saving an edit and after a delete, so history never holds a page twice.
+- `src/components/LoadError.tsx`: failed-load message with a Try again button, used on every screen.
 - `src/lib/money.ts`: `formatMoney()` (CAD), `parseMoney()` (`number | null | 'invalid'`; rejects negatives,
   more than 2 decimals and values over `numeric(10,2)`), `moneyInput()`.
 - `src/components/StatusBadge.tsx`: ticket status as colour plus text.
@@ -42,11 +45,11 @@ Routes and pages (`src/pages/`):
 | --- | --- |
 | `/` | `Home.tsx`: client list with search, `+ Client`, `+ New job` fixed at the bottom |
 | `/clients/new`, `/clients/:id/edit` | `ClientForm.tsx` (`?next=ticket`: after create, go on to pick a car) |
-| `/clients/:id` | `ClientDetail.tsx`: tap-to-call, edit, delete (blocked while it has cars), cars, `+ Car` |
+| `/clients/:id` | `ClientDetail.tsx`: tap-to-call, edit, delete (blocked while it has cars), cars with last job date (ignoring future dates), `+ Car` |
 | `/clients/:clientId/cars/new`, `/cars/:id/edit` | `CarForm.tsx` (a car's client never changes; `?next=ticket`: after create, open the ticket form) |
 | `/cars/:id` | `CarDetail.tsx`: details, owner link, edit, delete (blocked while it has jobs), job history newest first with status filter, `+ Job` |
 | `/tickets/new` | `NewTicket.tsx`: pick a client, then (`?client=<id>`) one of their cars; `+ New client`, `+ New car` |
-| `/cars/:carId/tickets/new`, `/tickets/:id/edit` | `TicketForm.tsx`: job, status, total, date, parts, notes |
+| `/cars/:carId/tickets/new`, `/tickets/:id/edit` | `TicketForm.tsx`: job, status, total, date, parts (removing a saved part asks first), notes |
 | `/tickets/:id` | `TicketDetail.tsx`: details, parts, notes, edit, confirmed delete |
 | `*` | Inline "Page not found" in `App.tsx` |
 
