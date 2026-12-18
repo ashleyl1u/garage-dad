@@ -63,6 +63,8 @@ export default function TicketForm() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [suppliers, setSuppliers] = useState<string[]>([])
+  // The saved part whose removal is being confirmed (asked inside its row, not in a browser pop-up).
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
 
   // The ticket to update on Save: the one being edited, or one created by an earlier Save whose parts failed
   // and whose rollback also failed. Null means Save creates a new ticket.
@@ -138,13 +140,16 @@ export default function TicketForm() {
     }
   }, [])
 
-  /** Remove a part row. A part already saved asks first, naming it, since Save then deletes it for good. */
+  /**
+   * Remove a part row. A part already saved asks first, inside its row, since Save then deletes it for good.
+   * Not window.confirm: browsers can block those pop-ups silently, which made the ✕ do nothing.
+   */
   function removePart(row: PartRow) {
-    const saved = savedParts.current.get(row.id)
-    if (saved) {
-      const name = row.name.trim() || saved.name
-      if (!window.confirm(`Remove the part "${name}"? It is deleted when you save the job.`)) return
+    if (savedParts.current.has(row.id) && confirmRemove !== row.id) {
+      setConfirmRemove(row.id)
+      return
     }
+    setConfirmRemove(null)
     setParts((rows) => rows.filter((r) => r.id !== row.id))
   }
 
@@ -372,11 +377,28 @@ export default function TicketForm() {
                     type="button"
                     onClick={() => removePart(row)}
                     aria-label={`Remove part ${i + 1}`}
+                    aria-expanded={confirmRemove === row.id}
                     className={ui.btnRemove}
                   >
                     ✕
                   </button>
                 </div>
+                {confirmRemove === row.id && (
+                  <div role="alert" className="space-y-2 rounded-lg border border-red-300 bg-red-50 p-3">
+                    <p className="text-base text-red-900">
+                      Remove the part "{row.name.trim() || savedParts.current.get(row.id)?.name}"? It is deleted when
+                      you save the job.
+                    </p>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => removePart(row)} className={`${ui.btnDanger} flex-1`}>
+                        Remove part
+                      </button>
+                      <button type="button" onClick={() => setConfirmRemove(null)} className={`${ui.btnSecondary} flex-1`}>
+                        Keep it
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="grid grid-cols-[2fr_3fr] gap-2">
                   <label className="block">
                     <span className={ui.label}>Cost</span>
