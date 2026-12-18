@@ -2,16 +2,19 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Car, Client } from '../lib/types'
-import { carLabel, clientName, errorText } from '../lib/format'
+import { carLabel, clientName, errorText, formatDate, todayLocal } from '../lib/format'
 import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
 import { useGoBack } from '../lib/nav'
+
+/** A car with only its most recent job's date, ignoring future bookings (an empty list if none). */
+type CarWithLastJob = Car & { tickets: { job_date: string }[] }
 
 export default function ClientDetail() {
   const { id } = useParams()
   const goBack = useGoBack('/')
   const [client, setClient] = useState<Client | null>(null)
-  const [cars, setCars] = useState<Car[]>([])
+  const [cars, setCars] = useState<CarWithLastJob[]>([])
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -26,7 +29,14 @@ export default function ClientDetail() {
     setError(null)
     Promise.all([
       supabase.from('clients').select('*').eq('id', id).maybeSingle(),
-      supabase.from('cars').select('*').eq('client_id', id).order('created_at'),
+      supabase
+        .from('cars')
+        .select('*, tickets(job_date)')
+        .eq('client_id', id)
+        .order('created_at')
+        .lte('tickets.job_date', todayLocal())
+        .order('job_date', { ascending: false, referencedTable: 'tickets' })
+        .limit(1, { referencedTable: 'tickets' }),
     ]).then(([clientRes, carsRes]) => {
       if (ignore) return
       const err = clientRes.error ?? carsRes.error
@@ -34,7 +44,7 @@ export default function ClientDetail() {
       else if (!clientRes.data) setNotFound(true)
       else {
         setClient(clientRes.data as Client)
-        setCars((carsRes.data ?? []) as Car[])
+        setCars((carsRes.data ?? []) as CarWithLastJob[])
       }
       setLoading(false)
     }).catch((err) => {
@@ -124,6 +134,9 @@ export default function ClientDetail() {
               <Link to={`/cars/${car.id}`} className={ui.cardLink}>
                 <span className="block font-semibold">{carLabel(car)}</span>
                 {car.vin && <span className="block text-sm text-gray-600">VIN {car.vin}</span>}
+                <span className="block text-sm text-gray-600">
+                  {car.tickets[0] ? `Last job ${formatDate(car.tickets[0].job_date)}` : 'No jobs yet'}
+                </span>
               </Link>
             </li>
           ))}
