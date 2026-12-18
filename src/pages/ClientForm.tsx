@@ -1,0 +1,132 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { cleanText } from '../lib/format'
+import { ui } from '../lib/ui'
+
+export default function ClientForm() {
+  const { id } = useParams()
+  const editing = Boolean(id)
+  const navigate = useNavigate()
+
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [loading, setLoading] = useState(editing)
+  const [notFound, setNotFound] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!id) return
+    let ignore = false
+    supabase
+      .from('clients')
+      .select('first_name, last_name, phone')
+      .eq('id', id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (ignore) return
+        if (error) setError(error.message)
+        else if (!data) setNotFound(true)
+        else {
+          setFirstName(data.first_name)
+          setLastName(data.last_name)
+          setPhone(data.phone ?? '')
+        }
+        setLoading(false)
+      })
+    return () => {
+      ignore = true
+    }
+  }, [id])
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    const values = {
+      first_name: firstName.trim(),
+      last_name: lastName.trim(),
+      phone: cleanText(phone),
+    }
+    if (!values.first_name || !values.last_name) {
+      setError('First and last name are required.')
+      return
+    }
+    setSaving(true)
+    setError(null)
+    // user_id is filled in by the database; never sent from here.
+    const result = id
+      ? await supabase.from('clients').update(values).eq('id', id).select('id').single()
+      : await supabase.from('clients').insert(values).select('id').single()
+    setSaving(false)
+    if (result.error) {
+      setError(`Couldn't save: ${result.error.message}`)
+      return
+    }
+    navigate(`/clients/${result.data.id}`, { replace: true })
+  }
+
+  if (loading) return <p className={ui.muted}>Loading client…</p>
+  if (notFound)
+    return (
+      <div className="space-y-3">
+        <p className={ui.sectionTitle}>Client not found</p>
+        <Link to="/" className={ui.link}>
+          Back to clients
+        </Link>
+      </div>
+    )
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <h1 className={ui.pageTitle}>{editing ? 'Edit client' : 'New client'}</h1>
+
+      <label className="block">
+        <span className={ui.label}>First name</span>
+        <input
+          value={firstName}
+          onChange={(e) => setFirstName(e.target.value)}
+          required
+          autoComplete="off"
+          autoCapitalize="words"
+          className={ui.input}
+        />
+      </label>
+      <label className="block">
+        <span className={ui.label}>Last name</span>
+        <input
+          value={lastName}
+          onChange={(e) => setLastName(e.target.value)}
+          required
+          autoComplete="off"
+          autoCapitalize="words"
+          className={ui.input}
+        />
+      </label>
+      <label className="block">
+        <span className={ui.label}>
+          Phone <span className="font-normal text-gray-600">(optional)</span>
+        </span>
+        <input
+          type="tel"
+          inputMode="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          autoComplete="off"
+          className={ui.input}
+        />
+      </label>
+
+      {error && <p className={ui.errorBox}>{error}</p>}
+
+      <div className="flex gap-3">
+        <button type="submit" disabled={saving} className={`${ui.btnPrimary} flex-1`}>
+          {saving ? 'Saving…' : 'Save client'}
+        </button>
+        <button type="button" onClick={() => navigate(-1)} className={ui.btnSecondary}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}

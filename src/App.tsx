@@ -3,6 +3,8 @@ import { useAuth } from './auth/AuthProvider'
 import Layout from './components/Layout'
 import Login from './pages/Login'
 import Home from './pages/Home'
+import ClientForm from './pages/ClientForm'
+import ClientDetail from './pages/ClientDetail'
 
 function NotFound() {
   return (
@@ -25,6 +27,9 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
+          <Route path="clients/new" element={<ClientForm key="new" />} />
+          <Route path="clients/:id" element={<ClientDetail />} />
+          <Route path="clients/:id/edit" element={<ClientForm key="edit" />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
