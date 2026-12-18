@@ -107,7 +107,7 @@ export default function ClientForm() {
     )
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <h1 className={ui.pageTitle}>{editing ? 'Edit client' : 'New client'}</h1>
 
       <label className="block">

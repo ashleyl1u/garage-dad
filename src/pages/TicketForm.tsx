@@ -283,7 +283,7 @@ export default function TicketForm() {
 
   return (
     // Bottom padding keeps the last field clear of the Save bar fixed to the bottom of the screen.
-    <form onSubmit={handleSubmit} className="space-y-5 pb-32">
+    <form onSubmit={handleSubmit} noValidate className="space-y-5 pb-32">
       <div className="space-y-2">
         <h1 className={ui.pageTitle}>{editing ? 'Edit job' : 'New job'}</h1>
         {/* Which car this job is for, so it can't be logged against the wrong one. */}
