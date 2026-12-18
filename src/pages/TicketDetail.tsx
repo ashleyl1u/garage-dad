@@ -6,6 +6,10 @@ import { carLabel, clientName, formatDate, errorText } from '../lib/format'
 import { formatMoney } from '../lib/money'
 import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
+import HeaderActions from '../components/HeaderActions'
+import ActionsMenu from '../components/ActionsMenu'
+import ConfirmSheet from '../components/ConfirmSheet'
+import { Pencil, Trash } from '../components/Icons'
 import { useGoBack } from '../lib/nav'
 import StatusBadge from '../components/StatusBadge'
 
@@ -22,6 +26,8 @@ export default function TicketDetail() {
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
@@ -55,25 +61,24 @@ export default function TicketDetail() {
     }
   }, [id, reload])
 
+  // Runs when Delete job is tapped in the slide-up question.
   async function handleDelete() {
     if (!ticket || deleting) return
-    const message = `Delete the job "${ticket.job_name}" on ${formatDate(ticket.job_date)}? Its parts are deleted too. This can't be undone.`
-    if (!window.confirm(message)) return
     setDeleting(true)
-    setError(null)
+    setDeleteError(null)
     // Parts are removed by the database (on delete cascade).
     let result
     try {
       result = await supabase.from('tickets').delete().eq('id', ticket.id)
     } catch (err) {
       setDeleting(false)
-      setError(`Couldn't delete: ${errorText(err)}`)
+      setDeleteError(`Couldn't delete: ${errorText(err)}`)
       return
     }
     setDeleting(false)
     const { error } = result
     if (error) {
-      setError(`Couldn't delete: ${error.message}`)
+      setDeleteError(`Couldn't delete: ${error.message}`)
       return
     }
     goBack()
@@ -95,6 +100,24 @@ export default function TicketDetail() {
 
   return (
     <div className="space-y-6">
+      <HeaderActions>
+        <ActionsMenu
+          label="Job actions"
+          items={[
+            { label: 'Edit job', icon: <Pencil />, to: `/tickets/${ticket.id}/edit` },
+            {
+              label: 'Delete job',
+              icon: <Trash />,
+              danger: true,
+              onSelect: () => {
+                setDeleteError(null)
+                setConfirmOpen(true)
+              },
+            },
+          ]}
+        />
+      </HeaderActions>
+
       <section className="space-y-3">
         <div>
           <h1 className={`${ui.pageTitle} break-words`}>{ticket.job_name}</h1>
@@ -117,15 +140,6 @@ export default function TicketDetail() {
           <dt className="text-neutral-600">Total charged</dt>
           <dd className="font-semibold">{formatMoney(ticket.total_charged)}</dd>
         </dl>
-        <div className="flex gap-3">
-          <Link to={`/tickets/${ticket.id}/edit`} className={`${ui.btnSecondary} flex-1`}>
-            Edit job
-          </Link>
-          <button onClick={handleDelete} disabled={deleting} className={ui.btnDanger}>
-            {deleting ? 'Deleting…' : 'Delete'}
-          </button>
-        </div>
-        {error && <p className={ui.errorBox}>{error}</p>}
       </section>
 
       <section className="space-y-2">
@@ -155,6 +169,17 @@ export default function TicketDetail() {
           <p className={ui.muted}>No notes.</p>
         )}
       </section>
+
+      <ConfirmSheet
+        open={confirmOpen}
+        title={`Delete "${ticket.job_name}"?`}
+        message={`The job on ${formatDate(ticket.job_date)} and its parts are deleted. This can't be undone.`}
+        confirmLabel="Delete job"
+        busy={deleting}
+        error={deleteError}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   )
 }
