@@ -332,20 +332,20 @@ export default function TicketForm() {
       </fieldset>
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="block">
+        <label className="block min-w-0">
           <span className={ui.label}>
             Total charged <span className="font-normal text-gray-700">(optional)</span>
           </span>
           <MoneyInput value={total} onChange={setTotal} />
         </label>
-        <label className="block">
+        <label className="block min-w-0">
           <span className={ui.label}>Date</span>
           <input
             type="date"
             value={jobDate}
             onChange={(e) => setJobDate(e.target.value)}
             required
-            className={ui.input}
+            className={ui.inputDate}
           />
         </label>
       </div>

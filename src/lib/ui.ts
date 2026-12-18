@@ -14,7 +14,10 @@ export const ui = {
   label: 'block text-sm font-medium',
   input: `${inputBase} px-3 text-base`,
   // Money: leaves room on the left for a "$" placed over the input (see MoneyInput in TicketForm).
-  inputMoney: `${inputBase} pr-3 pl-7 text-lg font-semibold tabular-nums`,
+  inputMoney: `${inputBase} h-12 pr-3 pl-7 text-lg font-semibold tabular-nums`,
+  // Date: same height and text size as inputMoney. iPhones ignore the size of a date input unless its
+  // built-in look is turned off (appearance-none), and centre the date unless told otherwise.
+  inputDate: `${inputBase} h-12 min-w-0 appearance-none px-3 text-left text-lg [&::-webkit-date-and-time-value]:text-left`,
   btnPrimary: `${btnBase} bg-gray-900 text-white`,
   btnSecondary: `${btnBase} border border-gray-300 bg-white text-gray-900`,
   btnDanger: `${btnBase} border border-red-300 bg-white text-red-700`,
