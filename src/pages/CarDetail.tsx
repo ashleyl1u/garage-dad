@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { STATUS_LABELS, type Car, type Client, type Ticket, type TicketStatus } from '../lib/types'
-import { carLabel, clientName, dateParts, errorText } from '../lib/format'
+import { carLabel, clientName, errorText, formatDate } from '../lib/format'
 import { formatMoney } from '../lib/money'
 import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
+import { Plus } from '../components/Icons'
 import { useGoBack } from '../lib/nav'
 import StatusBadge from '../components/StatusBadge'
 
@@ -106,83 +107,96 @@ export default function CarDetail() {
   const countFor = (f: Filter) => (f === 'all' ? tickets.length : tickets.filter((t) => t.status === f).length)
 
   return (
-    <div className="space-y-6">
-      <section>
+    <div className="space-y-6 pb-28">
+      <section className="space-y-1">
         <div className="flex items-start justify-between gap-3">
           <h1 className={`${ui.pageTitle} min-w-0 break-words`}>{carLabel(car)}</h1>
           <Link to={`/cars/${car.id}/edit`} className={`${ui.btnSecondary} shrink-0`}>
-            Edit car
+            Edit
           </Link>
         </div>
-        <Link to={`/clients/${car.clients.id}`} className={ui.link}>
-          Owner: {clientName(car.clients)}
+        <Link to={`/clients/${car.clients.id}`} className={`${ui.link} text-[17px]`}>
+          {clientName(car.clients)}
         </Link>
-        <p className="text-base break-all text-gray-700">{car.vin ? `VIN ${car.vin}` : 'No VIN'}</p>
+        <p className="break-all text-neutral-600">{car.vin ? `VIN ${car.vin}` : 'No VIN'}</p>
       </section>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className={ui.sectionTitle}>Job history</h2>
-          <Link to={`/cars/${car.id}/tickets/new`} state={{ fromCar: true }} className={ui.btnPrimary}>
-            + Job
-          </Link>
-        </div>
-        {!hasTickets && <p className={ui.muted}>No jobs yet. Tap "+ Job" to log the first one.</p>}
+      <section className="space-y-4">
+        <h2 className={ui.sectionTitle}>Job history</h2>
+        {!hasTickets && <p className={ui.muted}>No jobs yet. Tap "New job for this car" to log the first one.</p>}
         {hasTickets && (
           // One row that scrolls sideways; the cut-off button at the edge shows there is more.
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Filter by status">
+          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Filter by status">
             {FILTERS.map((f) => (
               <button
                 key={f}
                 type="button"
                 aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
-                className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap ${
-                  filter === f ? 'border-navy bg-navy text-white' : 'border-airy bg-white text-gray-900'
+                className={`min-h-11 shrink-0 rounded-full px-4 text-[15px] whitespace-nowrap ${
+                  filter === f ? 'bg-black font-semibold text-white' : 'bg-neutral-100 font-medium text-gray-900'
                 }`}
               >
-                {f === 'all' ? 'All' : STATUS_LABELS[f]} ({countFor(f)})
+                {f === 'all' ? 'All' : STATUS_LABELS[f]} {countFor(f)}
               </button>
             ))}
           </div>
         )}
         {hasTickets && shown.length === 0 && <p className={ui.muted}>No jobs with this status.</p>}
-        <ul className="space-y-2">
-          {shown.map((t) => {
+
+        {/* A timeline: newest first, a dot per job joined by a line. */}
+        <ol>
+          {shown.map((t, i) => {
             const partCount = t.parts[0]?.count ?? 0
-            const date = dateParts(t.job_date)
+            const last = i === shown.length - 1
             return (
               <li key={t.id}>
-                <Link to={`/tickets/${t.id}`} className={`${ui.cardLink} grid grid-cols-[3.5rem_1fr_auto] gap-3`}>
-                  <span className="text-center leading-tight">
-                    <span className="block font-semibold whitespace-nowrap">{date.day}</span>
-                    <span className="block text-sm text-gray-700">{date.year}</span>
+                <Link
+                  to={`/tickets/${t.id}`}
+                  className="grid grid-cols-[1.25rem_1fr] gap-3 rounded-2xl active:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                >
+                  <span aria-hidden="true" className="flex flex-col items-center">
+                    <span className="mt-1.5 size-3 shrink-0 rounded-full bg-gray-900" />
+                    {!last && <span className="w-0.5 flex-1 bg-neutral-200" />}
                   </span>
-                  <span className="min-w-0 space-y-1">
-                    <span className="block font-semibold break-words">{t.job_name}</span>
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <StatusBadge status={t.status} />
-                      <span className="text-sm text-gray-700">
-                        {partCount} {partCount === 1 ? 'part' : 'parts'}
+                  <span className="min-w-0 space-y-1.5 pb-6">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 text-[17px] font-semibold break-words text-gray-900">{t.job_name}</span>
+                      <span className="shrink-0 text-[17px] font-semibold text-gray-900 tabular-nums">
+                        {formatMoney(t.total_charged)}
                       </span>
                     </span>
+                    <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                      <span className="text-sm text-neutral-600">
+                        {formatDate(t.job_date)}, {partCount} {partCount === 1 ? 'part' : 'parts'}
+                      </span>
+                      <StatusBadge status={t.status} />
+                    </span>
                   </span>
-                  <span className="text-right font-semibold tabular-nums">{formatMoney(t.total_charged)}</span>
                 </Link>
               </li>
             )
           })}
-        </ul>
+        </ol>
       </section>
 
       {/* Deleting a car is rare, so it sits at the end, away from the job list. */}
-      <section className="space-y-2 border-t border-airy pt-4">
+      <section className="space-y-2 border-t border-neutral-200 pt-5">
         <button onClick={handleDelete} disabled={deleting || hasTickets} className={`${ui.btnDanger} w-full`}>
           {deleting ? 'Deleting…' : 'Delete car'}
         </button>
         {hasTickets && <p className={ui.muted}>To delete this car, delete its jobs first.</p>}
         {error && <p className={ui.errorBox}>{error}</p>}
       </section>
+
+      <div className={ui.bottomBar}>
+        <div className="mx-auto max-w-2xl">
+          <Link to={`/cars/${car.id}/tickets/new`} state={{ fromCar: true }} className={`${ui.btnPrimary} h-14 w-full gap-2`}>
+            <Plus />
+            New job for this car
+          </Link>
+        </div>
+      </div>
     </div>
   )
 }
