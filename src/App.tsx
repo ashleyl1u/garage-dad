@@ -1,9 +1,33 @@
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth/AuthProvider'
+import Layout from './components/Layout'
 import Login from './pages/Login'
 import Home from './pages/Home'
+
+function NotFound() {
+  return (
+    <div className="space-y-4">
+      <p className="text-lg font-semibold">Page not found</p>
+      <Link to="/" className="inline-flex min-h-11 items-center underline">
+        Go to home
+      </Link>
+    </div>
+  )
+}
 
 export default function App() {
   const { session, loading } = useAuth()
   if (loading) return <p className="p-6 text-gray-500">Loading…</p>
-  return session ? <Home /> : <Login />
+  // Signed out: show Login at any URL. After sign-in the URL is unchanged, so deep links still work.
+  if (!session) return <Login />
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  )
 }
