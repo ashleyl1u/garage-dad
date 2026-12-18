@@ -56,6 +56,7 @@ export default function TicketForm() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [suppliers, setSuppliers] = useState<string[]>([])
 
   // The ticket to update on Save: the one being edited, or one created by an earlier Save whose parts failed
   // and whose rollback also failed. Null means Save creates a new ticket.
@@ -107,6 +108,23 @@ export default function TicketForm() {
       ignore = true
     }
   }, [id, carId])
+
+  // Suppliers used before, offered as suggestions. A convenience only: if this fails the list stays empty.
+  useEffect(() => {
+    let ignore = false
+    supabase
+      .from('parts')
+      .select('supplier_name')
+      .not('supplier_name', 'is', null)
+      .then(({ data }) => {
+        if (ignore || !data) return
+        const names = new Set(data.map((r) => (r.supplier_name as string).trim()).filter(Boolean))
+        setSuppliers([...names].sort((a, b) => a.localeCompare(b)))
+      })
+    return () => {
+      ignore = true
+    }
+  }, [])
 
   function updatePart(rowId: string, field: keyof Omit<PartRow, 'id'>, value: string) {
     setParts((rows) => rows.map((r) => (r.id === rowId ? { ...r, [field]: value } : r)))
@@ -343,6 +361,7 @@ export default function TicketForm() {
                   <input
                     value={row.supplier}
                     onChange={(e) => updatePart(row.id, 'supplier', e.target.value)}
+                    list="supplier-list"
                     autoComplete="off"
                     autoCapitalize="words"
                     className={ui.input}
@@ -352,6 +371,11 @@ export default function TicketForm() {
             </li>
           ))}
         </ul>
+        <datalist id="supplier-list">
+          {suppliers.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
         <button type="button" onClick={() => setParts((rows) => [...rows, emptyRow()])} className={`${ui.btnSecondary} w-full`}>
           + Add part
         </button>
