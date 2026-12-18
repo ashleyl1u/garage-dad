@@ -27,15 +27,15 @@ Current state: the login skeleton only (login, a home page with a temporary data
 later phases refer to. Nothing in this phase has been run yet, so test as you go.
 
 ### 0a. Verify the skeleton
-- [ ] `npm install`, then `npm run build`. It must pass before any new code.
-- [ ] Fill in `.env` (copy `.env.example`; public key only). `npm run dev`, sign in with the test user.
-- [ ] Home shows "Database connected. Clients: 0".
-- [ ] A wrong password shows an error. Sign out returns to the login page.
-- [ ] `git status`: `.env` must not appear. Check the untracked `.claude/` folder before committing it:
+- [x] `npm install`, then `npm run build`. It must pass before any new code.
+- [x] Fill in `.env` (copy `.env.example`; public key only). `npm run dev`, sign in with the test user.
+- [x] Home shows "Database connected. Clients: 0". (That check has since been replaced by the client list.)
+- [x] A wrong password shows an error. Sign out returns to the login page.
+- [x] `git status`: `.env` must not appear. Check the untracked `.claude/` folder before committing it:
       share project skills if you want, but never commit local settings (e.g. `settings.local.json`).
 
 ### 0b. Plan first (plan mode)
-- [ ] Start in plan mode. Read `CLAUDE.md`, `docs/PRD.md` and this file. Propose the files, routes and
+- [x] Start in plan mode. Read `CLAUDE.md`, `docs/PRD.md` and this file. Propose the files, routes and
       search approach below, and wait for approval. Reject anything that adds a dependency other than
       `react-router-dom`, or changes `schema.sql`.
 
@@ -48,18 +48,18 @@ later phases refer to. Nothing in this phase has been run yet, so test as you go
 | `/cars/:id` | `src/pages/CarDetail.tsx` | Car details, edit, delete, and a "Job history" placeholder for Phase 1 |
 
 ### 0c. Build (one commit per bullet group)
-- [ ] **Plumbing:** add `react-router-dom`; add `public/_redirects` containing `/* /index.html 200`
+- [x] **Plumbing:** add `react-router-dom`; add `public/_redirects` containing `/* /index.html 200`
       (needed for deep links on Cloudflare Pages); add `src/components/Layout.tsx` (title linking home,
       sign-out button, page outlet); set up the routes in `src/App.tsx` behind the existing login gate;
       replace the temporary database check on Home.
-- [ ] **Shared helpers:**
+- [x] **Shared helpers:**
   - `src/lib/format.ts`: `clientName()` and `carLabel()` (year make model, skipping empty parts).
   - `src/lib/ui.ts`: shared Tailwind class names for inputs, buttons and cards (tap targets at least 44px).
   - `src/lib/search.ts`: a pure function that filters clients by every typed word across first name,
     last name, phone (also digits only, so "416555" matches "(416) 555-1234"), and each car's VIN,
     make and model.
-- [ ] **Clients:** list with search, create/edit form, detail page, delete.
-- [ ] **Cars:** create/edit form, detail page, delete. A car belongs to exactly one client.
+- [x] **Clients:** list with search, create/edit form, detail page, delete.
+- [x] **Cars:** create/edit form, detail page, delete. A car belongs to exactly one client.
 
 Rules for this phase:
 - Never send `user_id`. The database fills it from the logged-in user.
@@ -75,17 +75,17 @@ Rules for this phase:
   installed, tell it the garage-tool constraints so it does not over-style.
 
 ### 0d. Verify (manual, made-up data only)
-- [ ] Add a client with and without a phone. Add a car with and without year and VIN. Edit both.
-- [ ] Delete a car, then its client. Try deleting a client that still has cars: it is blocked with a clear message.
+- [x] Add a client with and without a phone. Add a car with and without year and VIN. Edit both.
+- [x] Delete a car, then its client. Try deleting a client that still has cars: it is blocked with a clear message.
       Cancel a delete confirmation: nothing changes.
-- [ ] Search by first name, last name, partial phone digits, VIN, make, model, and two words together.
-- [ ] A deep URL such as `/cars/<id>` loads after a browser reload.
-- [ ] Turn Wi-Fi off and press Save: the error shows and the typed values stay.
-- [ ] Check it at about 375px wide, and once on a real phone.
-- [ ] Security check: with one client in the table, run the logged-out `curl` against
+- [x] Search by first name, last name, partial phone digits, VIN, make, model, and two words together.
+- [x] A deep URL such as `/cars/<id>` loads after a browser reload.
+- [x] Turn Wi-Fi off and press Save: the error shows and the typed values stay.
+- [x] Check it at about 375px wide, and once on a real phone.
+- [x] Security check: with one client in the table, run the logged-out `curl` against
       `/rest/v1/clients?select=*` using only the anon key. Expect a permission error or `[]`, never data.
-- [ ] `npm run build` passes.
-- [ ] Update `CLAUDE.md` (Layout, Status, Next steps) so it matches the code, then commit.
+- [x] `npm run build` passes.
+- [x] Update `CLAUDE.md` (Layout, Status, Next steps) so it matches the code, then commit.
 
 Done when: you can add, find, edit and delete a client and their cars on a phone-sized screen, all
 of the checks above pass, and `CLAUDE.md` describes what actually exists.

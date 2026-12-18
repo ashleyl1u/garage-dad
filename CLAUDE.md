@@ -10,8 +10,8 @@ Read before building: `docs/PRD.md` (requirements) and `plan.md` (phased checkli
 - TypeScript, React 19, Vite, Tailwind CSS v4
 - Supabase (Postgres + email/password auth), accessed from the browser with the
   public anon key. Hosting target: Cloudflare Pages (not set up yet).
-- No state library, no UI library. Routing uses `react-router-dom`, which is added in
-  Phase 0 of `plan.md` (not installed yet). Ask before adding any other dependency.
+- No state library, no UI library. Routing uses `react-router-dom`.
+  Ask before adding any other dependency.
 
 ## Commands
 - `npm install`, `npm run dev`, `npm run build` (runs `tsc --noEmit` then Vite build)
@@ -20,15 +20,30 @@ Read before building: `docs/PRD.md` (requirements) and `plan.md` (phased checkli
 
 ## Layout (what exists now)
 - `schema.sql`: full database schema, grants and RLS policies. Run in the Supabase SQL Editor.
-- `src/lib/supabase.ts` client. `src/lib/types.ts` row types (must match `schema.sql`).
+- `src/lib/supabase.ts` client. `src/lib/types.ts` row types (must match `schema.sql`), plus the
+  derived `ClientWithCars` (a client with its cars).
 - `src/auth/AuthProvider.tsx` session context.
-- `src/App.tsx` login gate: shows `Login` when signed out, `Home` when signed in.
-- `src/pages/Login.tsx`, `src/pages/Home.tsx` (Home is only a temporary database connection check).
 - `src/main.tsx` shows a setup message if the `.env` values are missing.
+- `src/App.tsx` login gate: shows `Login` when signed out; when signed in, renders the routes
+  (`react-router-dom`) inside `src/components/Layout.tsx` (header, home link, sign-out).
+- `src/lib/format.ts`: `clientName()`, `carLabel()`, `cleanText()` (trim, empty becomes null).
+- `src/lib/ui.ts`: shared Tailwind class names (`ui.input`, `ui.btnPrimary`, `ui.card`, `ui.errorBox`, ...).
+- `src/lib/search.ts`: `searchClients(clients, query)`. Every word must match name, phone (also by digits),
+  or a car's VIN, make or model. Pure function, filters in the browser.
+- `public/_redirects`: SPA fallback for Cloudflare Pages, so deep links load.
 
-Planned in Phase 0 (do not assume these exist yet): `src/components/Layout.tsx`,
-`src/lib/format.ts`, `src/lib/ui.ts`, `src/lib/search.ts`, client and car pages,
-`public/_redirects` (SPA fallback for Cloudflare Pages).
+Routes and pages (`src/pages/`):
+
+| Route | Page |
+| --- | --- |
+| `/` | `Home.tsx`: client list with search, `+ Client` |
+| `/clients/new`, `/clients/:id/edit` | `ClientForm.tsx` |
+| `/clients/:id` | `ClientDetail.tsx`: tap-to-call, edit, delete (blocked while it has cars), cars, `+ Car` |
+| `/clients/:clientId/cars/new`, `/cars/:id/edit` | `CarForm.tsx` (a car's client never changes) |
+| `/cars/:id` | `CarDetail.tsx`: details, owner link, edit, delete, "Job history" placeholder for Phase 1 |
+| `*` | Inline "Page not found" in `App.tsx` |
+
+`src/pages/Login.tsx` is shown outside the router when signed out.
 
 ## Data model (see schema.sql)
 clients -> cars -> tickets -> parts. Ticket has `status`
@@ -72,13 +87,14 @@ The app never sends `user_id`; the database fills it in.
 
 ## Status
 Done and checked by hand: Supabase project, schema (tables, grants, RLS), login, session
-handling, home page with a temporary database check.
-Not built: client and car screens (removed, rebuilt in Phase 0), tickets, export, PWA, deploy.
-Phase 0 has not started.
+handling. Phase 0 (Dec 2026): routing, client and car screens (list, search, create, edit,
+confirmed delete), checked by hand including on a phone-sized screen and the logged-out security test.
+Archiving was dropped in favour of confirmed delete.
+Not built: tickets, export, PWA, deploy.
 
 ## Next steps
-Follow `plan.md` in order. Current phase: **Phase 0** (verify the skeleton, then build clients and cars).
-1. Phase 0: clients and cars.
+Follow `plan.md` in order. Current phase: **Phase 1** (tickets with parts, and the car's job history).
+1. Phase 0: clients and cars. Done.
 2. Phase 1: tickets with parts, and the car's job history.
 3. Phase 2: polish.
 4. Phase 3: CSV backup export and a tested restore (required before real data).
