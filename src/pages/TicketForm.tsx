@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { STATUS_LABELS, type Car, type Client, type TicketStatus } from '../lib/types'
-import { carLabel, cleanText, clientName, todayLocal } from '../lib/format'
+import { carLabel, cleanText, clientName, errorText, todayLocal } from '../lib/format'
 import { moneyInput, parseMoney } from '../lib/money'
-import { ui } from '../lib/ui'
+import { statusBadge, ui } from '../lib/ui'
+import LoadError from '../components/LoadError'
+import { Check, Close, Person, Plus } from '../components/Icons'
+import { useGoBack } from '../lib/nav'
 
 type CarInfo = Pick<Car, 'id' | 'year' | 'make' | 'model'> & {
   clients: Pick<Client, 'id' | 'first_name' | 'last_name'>
@@ -43,6 +46,9 @@ export default function TicketForm() {
   const { id, carId } = useParams()
   const editing = Boolean(id)
   const navigate = useNavigate()
+  // Set by the car page's "+ Job" link: the car page is then already the page behind this form.
+  const fromCar = (useLocation().state as { fromCar?: boolean } | null)?.fromCar === true
+  const goBack = useGoBack(id ? `/tickets/${id}` : `/cars/${carId}`)
 
   const [car, setCar] = useState<CarInfo | null>(null)
   const [jobName, setJobName] = useState('')
@@ -54,9 +60,12 @@ export default function TicketForm() {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [reload, setReload] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [suppliers, setSuppliers] = useState<string[]>([])
+  // The saved part whose removal is being confirmed (asked inside its row, not in a browser pop-up).
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
 
   // The ticket to update on Save: the one being edited, or one created by an earlier Save whose parts failed
   // and whose rollback also failed. Null means Save creates a new ticket.
@@ -66,6 +75,12 @@ export default function TicketForm() {
 
   useEffect(() => {
     let ignore = false
+    setLoading(true)
+    setLoadError(null)
+    setNotFound(false)
+    const onFail = (err: unknown) => {
+      if (!ignore) setLoadError(errorText(err))
+    }
     const carFields = 'id, year, make, model, clients(id, first_name, last_name)'
     const load = id
       ? supabase
@@ -89,7 +104,7 @@ export default function TicketForm() {
             setParts(
               t.parts.map((p) => ({ id: p.id, name: p.name, cost: moneyInput(p.cost), supplier: p.supplier_name ?? '' })),
             )
-          })
+          }, onFail)
       : supabase
           .from('cars')
           .select(carFields)
@@ -100,14 +115,14 @@ export default function TicketForm() {
             if (error) return setLoadError(error.message)
             if (!data) return setNotFound(true)
             setCar(data as unknown as CarInfo)
-          })
+          }, onFail)
     load.then(() => {
       if (!ignore) setLoading(false)
     })
     return () => {
       ignore = true
     }
-  }, [id, carId])
+  }, [id, carId, reload])
 
   // Suppliers used before, offered as suggestions. A convenience only: if this fails the list stays empty.
   useEffect(() => {
@@ -125,6 +140,19 @@ export default function TicketForm() {
       ignore = true
     }
   }, [])
+
+  /**
+   * Remove a part row. A part already saved asks first, inside its row, since Save then deletes it for good.
+   * Not window.confirm: browsers can block those pop-ups silently, which made the ✕ do nothing.
+   */
+  function removePart(row: PartRow) {
+    if (savedParts.current.has(row.id) && confirmRemove !== row.id) {
+      setConfirmRemove(row.id)
+      return
+    }
+    setConfirmRemove(null)
+    setParts((rows) => rows.filter((r) => r.id !== row.id))
+  }
 
   function updatePart(rowId: string, field: keyof Omit<PartRow, 'id'>, value: string) {
     setParts((rows) => rows.map((r) => (r.id === rowId ? { ...r, [field]: value } : r)))
@@ -230,18 +258,25 @@ export default function TicketForm() {
     try {
       result = await save(checked.ticket, checked.parts)
     } catch (err) {
-      result = { error: `Couldn't save: ${err instanceof Error ? err.message : String(err)}` }
+      result = { error: `Couldn't save: ${errorText(err)}` }
     }
     setSaving(false)
     if ('error' in result) {
       setError(result.error)
       return
     }
-    navigate(`/tickets/${result.id}`, { replace: true })
+    // After an edit, go back to the page it was opened from, so that page isn't in the history twice.
+    if (editing) goBack()
+    else if (fromCar) navigate(`/tickets/${result.id}`, { replace: true })
+    else {
+      // From the new-job flow: put the car page behind the new job, so Back goes to the car's history.
+      navigate(`/cars/${car.id}`, { replace: true })
+      navigate(`/tickets/${result.id}`)
+    }
   }
 
   if (loading) return <p className={ui.muted}>Loading…</p>
-  if (loadError) return <p className={ui.errorBox}>Couldn't load: {loadError}</p>
+  if (loadError) return <LoadError message={`Couldn't load: ${loadError}`} onRetry={() => setReload((n) => n + 1)} />
   if (notFound || !car)
     return (
       <div className="space-y-3">
@@ -253,17 +288,17 @@ export default function TicketForm() {
     )
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <h1 className={ui.pageTitle}>{editing ? 'Edit job' : 'New job'}</h1>
-        <p className={ui.muted}>
-          <Link to={`/cars/${car.id}`} className={ui.link}>
-            {carLabel(car)}
-          </Link>
-          {' · '}
-          <Link to={`/clients/${car.clients.id}`} className={ui.link}>
-            {clientName(car.clients)}
-          </Link>
+    // Bottom padding keeps the last field clear of the Save bar fixed to the bottom of the screen.
+    <form onSubmit={handleSubmit} noValidate className="space-y-5 pb-32">
+      {/* The header already shows "New job" or "Edit job"; this names the page for screen readers. */}
+      <h1 className="sr-only">{editing ? 'Edit job' : 'New job'}</h1>
+      {/* Which car this job is for, so it can't be logged against the wrong one. */}
+      {/* Which car and client this job is for. Not links: leaving the form here would lose what was typed. */}
+      <div className="space-y-1.5">
+        <p className="text-[28px] leading-tight font-semibold tracking-tight break-words text-gray-900">{carLabel(car)}</p>
+        <p className="flex items-center gap-2 text-[17px] text-neutral-700">
+          <Person className="size-5 shrink-0" />
+          {clientName(car.clients)}
         </p>
       </div>
 
@@ -283,112 +318,122 @@ export default function TicketForm() {
       <fieldset>
         <legend className={ui.label}>Status</legend>
         <div className="mt-1 grid grid-cols-2 gap-2">
-          {STATUSES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={status === s}
-              onClick={() => setStatus(s)}
-              className={status === s ? ui.btnPrimary : ui.btnSecondary}
-            >
-              {STATUS_LABELS[s]}
-            </button>
-          ))}
+          {STATUSES.map((s) => {
+            const on = status === s
+            return (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setStatus(s)}
+                className={`${ui.option} ${on ? `${statusBadge[s]} font-semibold` : ui.optionOff}`}
+              >
+                {on && <Check className="size-4" />}
+                {STATUS_LABELS[s]}
+              </button>
+            )
+          })}
         </div>
       </fieldset>
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="block">
+        <label className="block min-w-0">
           <span className={ui.label}>
-            Total charged <span className="font-normal text-gray-600">(optional)</span>
+            Total charged <span className="font-normal text-neutral-600">(optional)</span>
           </span>
-          <input
-            inputMode="decimal"
-            value={total}
-            onChange={(e) => setTotal(e.target.value)}
-            autoComplete="off"
-            placeholder="$"
-            className={ui.input}
-          />
+          <MoneyInput value={total} onChange={setTotal} />
         </label>
-        <label className="block">
+        <label className="block min-w-0">
           <span className={ui.label}>Date</span>
           <input
             type="date"
             value={jobDate}
             onChange={(e) => setJobDate(e.target.value)}
             required
-            className={ui.input}
+            className={ui.inputDate}
           />
         </label>
       </div>
 
       <section className="space-y-2">
         <h2 className={ui.sectionTitle}>Parts</h2>
-        {parts.length === 0 && <p className={ui.muted}>No parts.</p>}
-        <ul className="space-y-3">
-          {parts.map((row, i) => (
-            <li key={row.id} className={`${ui.card} space-y-2`}>
-              <div className="flex items-end gap-2">
-                <label className="block flex-1">
-                  <span className={ui.label}>Part {i + 1} name</span>
-                  <input
-                    value={row.name}
-                    onChange={(e) => updatePart(row.id, 'name', e.target.value)}
-                    autoComplete="off"
-                    autoCapitalize="sentences"
-                    className={ui.input}
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setParts((rows) => rows.filter((r) => r.id !== row.id))}
-                  aria-label={`Remove part ${i + 1}`}
-                  className={`${ui.btnDanger} w-11 px-0`}
-                >
-                  ✕
-                </button>
-              </div>
-              <div className="grid grid-cols-[2fr_3fr] gap-2">
-                <label className="block">
-                  <span className={ui.label}>Cost</span>
-                  <input
-                    inputMode="decimal"
-                    value={row.cost}
-                    onChange={(e) => updatePart(row.id, 'cost', e.target.value)}
-                    autoComplete="off"
-                    placeholder="$"
-                    className={ui.input}
-                  />
-                </label>
-                <label className="block">
-                  <span className={ui.label}>Supplier</span>
-                  <input
-                    value={row.supplier}
-                    onChange={(e) => updatePart(row.id, 'supplier', e.target.value)}
-                    list="supplier-list"
-                    autoComplete="off"
-                    autoCapitalize="words"
-                    className={ui.input}
-                  />
-                </label>
-              </div>
-            </li>
-          ))}
-        </ul>
+        {parts.length > 0 && (
+          <ul className="space-y-2">
+            {parts.map((row, i) => (
+              <li key={row.id} className="space-y-3 rounded-3xl border border-neutral-200 bg-white p-4">
+                <div className="flex items-end gap-2">
+                  <label className="block flex-1">
+                    <span className={ui.label}>Part {i + 1}</span>
+                    <input
+                      value={row.name}
+                      onChange={(e) => updatePart(row.id, 'name', e.target.value)}
+                      autoComplete="off"
+                      autoCapitalize="sentences"
+                      placeholder="Name"
+                      className={ui.input}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => removePart(row)}
+                    aria-label={`Remove part ${i + 1}`}
+                    aria-expanded={confirmRemove === row.id}
+                    className={ui.btnRemove}
+                  >
+                    <Close className="size-5" />
+                  </button>
+                </div>
+                {confirmRemove === row.id && (
+                  <div role="alert" className="space-y-2 rounded-2xl border border-red-200 bg-red-50 p-3">
+                    <p className="text-base text-red-900">
+                      Remove the part "{row.name.trim() || savedParts.current.get(row.id)?.name}"? It is deleted when
+                      you save the job.
+                    </p>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => removePart(row)} className={`${ui.btnDanger} flex-1`}>
+                        Remove part
+                      </button>
+                      <button type="button" onClick={() => setConfirmRemove(null)} className={`${ui.btnSecondary} flex-1`}>
+                        Keep it
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <div className="grid grid-cols-[2fr_3fr] gap-2">
+                  <label className="block">
+                    <span className={ui.label}>Cost</span>
+                    <MoneyInput value={row.cost} onChange={(v) => updatePart(row.id, 'cost', v)} />
+                  </label>
+                  <label className="block">
+                    <span className={ui.label}>Supplier</span>
+                    <input
+                      value={row.supplier}
+                      onChange={(e) => updatePart(row.id, 'supplier', e.target.value)}
+                      list="supplier-list"
+                      autoComplete="off"
+                      autoCapitalize="words"
+                      className={ui.input}
+                    />
+                  </label>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
         <datalist id="supplier-list">
           {suppliers.map((name) => (
             <option key={name} value={name} />
           ))}
         </datalist>
-        <button type="button" onClick={() => setParts((rows) => [...rows, emptyRow()])} className={`${ui.btnSecondary} w-full`}>
-          + Add part
+        <button type="button" onClick={() => setParts((rows) => [...rows, emptyRow()])} className={`${ui.btnAdd} gap-2`}>
+          <Plus />
+          Add part
         </button>
       </section>
 
       <label className="block">
         <span className={ui.label}>
-          Notes <span className="font-normal text-gray-600">(optional)</span>
+          Notes <span className="font-normal text-neutral-600">(optional)</span>
         </span>
         <textarea
           value={notes}
@@ -399,16 +444,42 @@ export default function TicketForm() {
         />
       </label>
 
-      {error && <p className={`${ui.errorBox} whitespace-pre-line`}>{error}</p>}
-
-      <div className="flex gap-3">
-        <button type="submit" disabled={saving} className={`${ui.btnPrimary} flex-1`}>
-          {saving ? 'Saving…' : 'Save job'}
-        </button>
-        <button type="button" onClick={() => navigate(-1)} className={ui.btnSecondary}>
-          Cancel
-        </button>
+      {/* Save is always in reach, and any error shows right above it. */}
+      <div className={ui.bottomBar}>
+        <div className="mx-auto max-w-2xl space-y-2">
+          {error && (
+            <p role="alert" className={`${ui.errorBox} max-h-32 overflow-y-auto whitespace-pre-line`}>
+              {error}
+            </p>
+          )}
+          <div className="flex gap-3">
+            <button type="submit" disabled={saving} className={`${ui.btnPrimary} flex-1`}>
+              {saving ? 'Saving…' : 'Save job'}
+            </button>
+            <button type="button" onClick={goBack} className={ui.btnSecondary}>
+              Cancel
+            </button>
+          </div>
+        </div>
       </div>
     </form>
+  )
+}
+
+/** An amount input with a "$" in front. Keeps the typed text as is; parseMoney checks it on Save. */
+function MoneyInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <span className="relative block">
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-lg text-neutral-600">
+        $
+      </span>
+      <input
+        inputMode="decimal"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete="off"
+        className={ui.inputMoney}
+      />
+    </span>
   )
 }

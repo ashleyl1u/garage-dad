@@ -2,8 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Client } from '../lib/types'
-import { cleanText, clientName } from '../lib/format'
+import { cleanText, clientName, errorText } from '../lib/format'
 import { ui } from '../lib/ui'
+import LoadError from '../components/LoadError'
+import { useGoBack } from '../lib/nav'
 
 type Owner = Pick<Client, 'id' | 'first_name' | 'last_name'>
 
@@ -24,6 +26,7 @@ export default function CarForm() {
   // From the new-job flow (?next=ticket): after creating, open the ticket form for the new car.
   const [searchParams] = useSearchParams()
   const toTicket = !editing && searchParams.get('next') === 'ticket'
+  const goBack = useGoBack(id ? `/cars/${id}` : `/clients/${clientId}`)
 
   const [owner, setOwner] = useState<Owner | null>(null)
   const [year, setYear] = useState('')
@@ -33,11 +36,18 @@ export default function CarForm() {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [reload, setReload] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let ignore = false
+    setLoading(true)
+    setLoadError(null)
+    setNotFound(false)
+    const onFail = (err: unknown) => {
+      if (!ignore) setLoadError(errorText(err))
+    }
     const load = id
       ? supabase
           .from('cars')
@@ -54,7 +64,7 @@ export default function CarForm() {
             setMake(car.make)
             setModel(car.model)
             setVin(car.vin ?? '')
-          })
+          }, onFail)
       : supabase
           .from('clients')
           .select('id, first_name, last_name')
@@ -65,18 +75,18 @@ export default function CarForm() {
             if (error) return setLoadError(error.message)
             if (!data) return setNotFound(true)
             setOwner(data as Owner)
-          })
+          }, onFail)
     load.then(() => {
       if (!ignore) setLoading(false)
     })
     return () => {
       ignore = true
     }
-  }, [id, clientId])
+  }, [id, clientId, reload])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!owner) return
+    if (!owner || saving) return
     const parsedYear = parseYear(year)
     if (parsedYear === 'invalid') {
       setError('Year must be a 4-digit year from 1900 to 2100, or left empty.')
@@ -95,23 +105,32 @@ export default function CarForm() {
     setSaving(true)
     setError(null)
     // user_id is filled in by the database; never sent from here.
-    const result = id
-      ? await supabase.from('cars').update(values).eq('id', id).select('id').single()
-      : await supabase
-          .from('cars')
-          .insert({ ...values, client_id: owner.id })
-          .select('id')
-          .single()
+    let result
+    try {
+      result = id
+        ? await supabase.from('cars').update(values).eq('id', id).select('id').single()
+        : await supabase
+            .from('cars')
+            .insert({ ...values, client_id: owner.id })
+            .select('id')
+            .single()
+    } catch (err) {
+      setSaving(false)
+      setError(`Couldn't save: ${errorText(err)}`)
+      return
+    }
     setSaving(false)
     if (result.error) {
       setError(`Couldn't save: ${result.error.message}`)
       return
     }
-    navigate(toTicket ? `/cars/${result.data.id}/tickets/new` : `/cars/${result.data.id}`, { replace: true })
+    // After an edit, go back to the page it was opened from, so that page isn't in the history twice.
+    if (editing) goBack()
+    else navigate(toTicket ? `/cars/${result.data.id}/tickets/new` : `/cars/${result.data.id}`, { replace: true })
   }
 
   if (loading) return <p className={ui.muted}>Loading…</p>
-  if (loadError) return <p className={ui.errorBox}>Couldn't load: {loadError}</p>
+  if (loadError) return <LoadError message={`Couldn't load: ${loadError}`} onRetry={() => setReload((n) => n + 1)} />
   if (notFound || !owner)
     return (
       <div className="space-y-3">
@@ -123,15 +142,15 @@ export default function CarForm() {
     )
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div>
-        <h1 className={ui.pageTitle}>{editing ? 'Edit car' : 'New car'}</h1>
+        <h1 className="sr-only">{editing ? 'Edit car' : 'New car'}</h1>
         <p className={ui.muted}>Owner: {clientName(owner)}</p>
       </div>
 
       <label className="block">
         <span className={ui.label}>
-          Year <span className="font-normal text-gray-600">(optional)</span>
+          Year <span className="font-normal text-neutral-600">(optional)</span>
         </span>
         <input
           inputMode="numeric"
@@ -166,7 +185,7 @@ export default function CarForm() {
       </label>
       <label className="block">
         <span className={ui.label}>
-          VIN <span className="font-normal text-gray-600">(optional)</span>
+          VIN <span className="font-normal text-neutral-600">(optional)</span>
         </span>
         <input
           value={vin}
@@ -184,7 +203,7 @@ export default function CarForm() {
         <button type="submit" disabled={saving} className={`${ui.btnPrimary} flex-1`}>
           {saving ? 'Saving…' : 'Save car'}
         </button>
-        <button type="button" onClick={() => navigate(-1)} className={ui.btnSecondary}>
+        <button type="button" onClick={goBack} className={ui.btnSecondary}>
           Cancel
         </button>
       </div>

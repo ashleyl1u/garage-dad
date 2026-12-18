@@ -1,1 +1,10 @@
 @import "tailwindcss";
+
+/* Tailwind gives buttons the arrow cursor; show the hand on anything that can be clicked. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
+}

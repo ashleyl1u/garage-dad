@@ -25,13 +25,26 @@ Read before building: `docs/PRD.md` (requirements) and `plan.md` (phased checkli
 - `src/auth/AuthProvider.tsx` session context.
 - `src/main.tsx` shows a setup message if the `.env` values are missing.
 - `src/App.tsx` login gate: shows `Login` when signed out; when signed in, renders the routes
-  (`react-router-dom`) inside `src/components/Layout.tsx` (header, home link, sign-out).
+  (`react-router-dom`) inside `src/components/Layout.tsx`: a header with a round Back button and the page's name
+  (a route-to-name list in Layout), except on Home, which shows the app name and Sign out itself.
 - `src/lib/format.ts`: `clientName()`, `carLabel()`, `cleanText()` (trim, empty becomes null),
-  `todayLocal()` (YYYY-MM-DD in local time, never UTC), `formatDate()`.
+  `todayLocal()` (YYYY-MM-DD in local time, never UTC), `thisWeekLocal()` (Monday to Sunday), `formatDate()`,
+  `errorText()` (message from anything thrown).
+- `src/lib/nav.ts`: `useGoBack(fallback)`: back one page if reached in the app, else replace with `fallback`.
+  Used for Cancel, after saving an edit and after a delete, so history never holds a page twice.
+- `src/components/LoadError.tsx`: failed-load message with a Try again button, used on every screen.
+- `src/components/Icons.tsx` (inline stroke SVG icons, no library), `src/components/SearchBox.tsx` (client search),
+  `BottomAction.tsx` (a page's main add button, fixed to the bottom).
+- `src/components/ActionsMenu.tsx`: the ⋮ menu (Edit, Delete; a blocked item is greyed with the reason), placed in the
+  header through `HeaderActions.tsx` (a slot Layout provides). `ConfirmSheet.tsx`: the delete question, sliding up from
+  the bottom. Never use `window.confirm`: browsers can block it silently, and then nothing happens.
 - `src/lib/money.ts`: `formatMoney()` (CAD), `parseMoney()` (`number | null | 'invalid'`; rejects negatives,
   more than 2 decimals and values over `numeric(10,2)`), `moneyInput()`.
 - `src/components/StatusBadge.tsx`: ticket status as colour plus text.
-- `src/lib/ui.ts`: shared Tailwind class names (`ui.input`, `ui.btnPrimary`, `ui.card`, `ui.errorBox`, ...).
+- `src/lib/ui.ts`: shared Tailwind class names (`ui.input`, `ui.btnPrimary`, `ui.card`, `ui.listRow`, `ui.errorBox`, ...)
+  and `statusBadge` colours. Look: mostly white, grey-filled fields with labels, black pill buttons, rounded corners.
+  In Tailwind v4 two classes for the same property don't override by order: never append one that clashes
+  with a shared class (e.g. `text-lg` onto `ui.input`); add a new shared class instead.
 - `src/lib/search.ts`: `searchClients(clients, query)`. Every word must match name, phone (also by digits),
   or a car's VIN, make or model. Pure function, filters in the browser.
 - `public/_redirects`: SPA fallback for Cloudflare Pages, so deep links load.
@@ -40,14 +53,14 @@ Routes and pages (`src/pages/`):
 
 | Route | Page |
 | --- | --- |
-| `/` | `Home.tsx`: client list with search, `+ Client`, `+ New job` fixed at the bottom |
+| `/` | `Home.tsx`: Sign out, search, round `+` (new client), Jobs today and Jobs this week counts, client list, `New job` fixed at the bottom |
 | `/clients/new`, `/clients/:id/edit` | `ClientForm.tsx` (`?next=ticket`: after create, go on to pick a car) |
-| `/clients/:id` | `ClientDetail.tsx`: tap-to-call, edit, delete (blocked while it has cars), cars, `+ Car` |
+| `/clients/:id` | `ClientDetail.tsx`: phone row with a round call button (`tel:`), ⋮ menu (edit, delete: blocked while it has cars), cars with last job date (ignoring future dates), `New car` fixed at the bottom |
 | `/clients/:clientId/cars/new`, `/cars/:id/edit` | `CarForm.tsx` (a car's client never changes; `?next=ticket`: after create, open the ticket form) |
-| `/cars/:id` | `CarDetail.tsx`: details, owner link, edit, delete (blocked while it has jobs), job history newest first with status filter, `+ Job` |
-| `/tickets/new` | `NewTicket.tsx`: pick a client, then (`?client=<id>`) one of their cars; `+ New client`, `+ New car` |
-| `/cars/:carId/tickets/new`, `/tickets/:id/edit` | `TicketForm.tsx`: job, status, total, date, parts, notes |
-| `/tickets/:id` | `TicketDetail.tsx`: details, parts, notes, edit, confirmed delete |
+| `/cars/:id` | `CarDetail.tsx`: Owner and VIN rows (plain text), ⋮ menu (edit, delete: blocked while it has jobs), job history timeline newest first with status filter, `New job for this car` fixed at the bottom |
+| `/tickets/new` | `NewTicket.tsx`: pick a client, then (`?client=<id>`) one of their cars; `New client` / `New car` fixed at the bottom |
+| `/cars/:carId/tickets/new`, `/tickets/:id/edit` | `TicketForm.tsx`: job, status, total, date, parts (removing a saved part asks inside its row, not a browser pop-up), notes; Save and Cancel fixed at the bottom. After creating from the new-job flow the car page is put behind the new job, so Back goes to the car |
+| `/tickets/:id` | `TicketDetail.tsx`: car and client as plain text; status, date and total as rows. The status (a dropdown, `StatusSelect.tsx`) and the date (grey field) save in place, one save at a time; the date only once it is a whole date; a failed save puts the last saved value back; parts, notes, ⋮ menu (edit, confirmed delete) |
 | `*` | Inline "Page not found" in `App.tsx` |
 
 `src/pages/Login.tsx` is shown outside the router when signed out.
@@ -84,7 +97,7 @@ The app never sends `user_id`; the database fills it in.
 - Never use real client data in development. Use made-up records.
 - Keep RLS on for every table. A schema change needs matching RLS policy and
   `grant ... to authenticated` lines. Logged-out visitors must get nothing.
-- Deleting a client, car, ticket or part needs a confirmation naming it. The database blocks deleting
+- Deleting a client, car, ticket or part needs a confirmation naming it (`ConfirmSheet`, or in the part's row; never `window.confirm`). The database blocks deleting
   a client that has cars, or a car that has tickets; show that as a clear message.
 - Public sign-up stays disabled in Supabase. There is one user.
 - If a save fails, show the error and keep what the user typed.
@@ -105,13 +118,16 @@ confirmed delete), checked by hand including on a phone-sized screen and the log
 Archiving was dropped in favour of confirmed delete.
 Phase 1 (Dec 2026): tickets with parts, job history, new-job flow, checked by hand including on a phone-sized
 screen, the save failure paths and the logged-out security test on tickets and parts.
+Phase 2 (Dec 2026): polish and design pass (error handling everywhere, Back navigation, white look, ⋮ menu,
+slide-up delete question, status and date changed in place on the job page), checked by hand on a computer
+and a phone. PR #4.
 Not built: export, PWA, deploy.
 
 ## Next steps
-Follow `plan.md` in order. Current phase: **Phase 2** (polish).
+Follow `plan.md` in order. Current phase: **Phase 3** (CSV backup export and a tested restore).
 1. Phase 0: clients and cars. Done.
 2. Phase 1: tickets with parts, and the car's job history. Done.
-3. Phase 2: polish.
+3. Phase 2: polish. Done.
 4. Phase 3: CSV backup export and a tested restore (required before real data).
 5. Phase 4: installable on a phone (PWA).
 6. Phase 5: deploy to Cloudflare Pages (set the two `VITE_` variables there; confirm its terms allow this use).
