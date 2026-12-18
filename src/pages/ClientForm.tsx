@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { cleanText } from '../lib/format'
+import { cleanText, errorText } from '../lib/format'
 import { ui } from '../lib/ui'
 import { useGoBack } from '../lib/nav'
 
@@ -48,6 +48,7 @@ export default function ClientForm() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
+    if (saving) return
     const values = {
       first_name: firstName.trim(),
       last_name: lastName.trim(),
@@ -60,9 +61,16 @@ export default function ClientForm() {
     setSaving(true)
     setError(null)
     // user_id is filled in by the database; never sent from here.
-    const result = id
-      ? await supabase.from('clients').update(values).eq('id', id).select('id').single()
-      : await supabase.from('clients').insert(values).select('id').single()
+    let result
+    try {
+      result = id
+        ? await supabase.from('clients').update(values).eq('id', id).select('id').single()
+        : await supabase.from('clients').insert(values).select('id').single()
+    } catch (err) {
+      setSaving(false)
+      setError(`Couldn't save: ${errorText(err)}`)
+      return
+    }
     setSaving(false)
     if (result.error) {
       setError(`Couldn't save: ${result.error.message}`)

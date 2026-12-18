@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { STATUS_LABELS, type Car, type Client, type TicketStatus } from '../lib/types'
-import { carLabel, cleanText, clientName, todayLocal } from '../lib/format'
+import { carLabel, cleanText, clientName, errorText, todayLocal } from '../lib/format'
 import { moneyInput, parseMoney } from '../lib/money'
 import { ui } from '../lib/ui'
 import { useGoBack } from '../lib/nav'
@@ -232,7 +232,7 @@ export default function TicketForm() {
     try {
       result = await save(checked.ticket, checked.parts)
     } catch (err) {
-      result = { error: `Couldn't save: ${err instanceof Error ? err.message : String(err)}` }
+      result = { error: `Couldn't save: ${errorText(err)}` }
     }
     setSaving(false)
     if ('error' in result) {

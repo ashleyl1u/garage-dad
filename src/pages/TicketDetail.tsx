@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Car, Client, Part, Ticket } from '../lib/types'
-import { carLabel, clientName, formatDate } from '../lib/format'
+import { carLabel, clientName, formatDate, errorText } from '../lib/format'
 import { formatMoney } from '../lib/money'
 import { ui } from '../lib/ui'
 import { useGoBack } from '../lib/nav'
@@ -48,14 +48,22 @@ export default function TicketDetail() {
   }, [id, reload])
 
   async function handleDelete() {
-    if (!ticket) return
+    if (!ticket || deleting) return
     const message = `Delete the job "${ticket.job_name}" on ${formatDate(ticket.job_date)}? Its parts are deleted too. This can't be undone.`
     if (!window.confirm(message)) return
     setDeleting(true)
     setError(null)
     // Parts are removed by the database (on delete cascade).
-    const { error } = await supabase.from('tickets').delete().eq('id', ticket.id)
+    let result
+    try {
+      result = await supabase.from('tickets').delete().eq('id', ticket.id)
+    } catch (err) {
+      setDeleting(false)
+      setError(`Couldn't delete: ${errorText(err)}`)
+      return
+    }
     setDeleting(false)
+    const { error } = result
     if (error) {
       setError(`Couldn't delete: ${error.message}`)
       return

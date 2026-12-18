@@ -27,3 +27,8 @@ export function formatDate(isoDate: string): string {
   if (!y || !m || !d) return isoDate
   return new Date(y, m - 1, d).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' })
 }
+
+/** A readable message from anything thrown (an Error, a string, or something else). */
+export function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
+}

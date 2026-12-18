@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { errorText } from '../lib/format'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -9,10 +10,15 @@ export default function Login() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
+    if (busy) return
     setBusy(true)
     setError(null)
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) setError(error.message)
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      if (error) setError(error.message)
+    } catch (err) {
+      setError(`Couldn't sign in: ${errorText(err)}`)
+    }
     setBusy(false)
   }
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Car, Client } from '../lib/types'
-import { carLabel, clientName } from '../lib/format'
+import { carLabel, clientName, errorText } from '../lib/format'
 import { ui } from '../lib/ui'
 import { useGoBack } from '../lib/nav'
 
@@ -43,12 +43,20 @@ export default function ClientDetail() {
   }, [id, reload])
 
   async function handleDelete() {
-    if (!client) return
+    if (!client || deleting) return
     if (!window.confirm(`Delete ${clientName(client)}? This can't be undone.`)) return
     setDeleting(true)
     setError(null)
-    const { error } = await supabase.from('clients').delete().eq('id', client.id)
+    let result
+    try {
+      result = await supabase.from('clients').delete().eq('id', client.id)
+    } catch (err) {
+      setDeleting(false)
+      setError(`Couldn't delete: ${errorText(err)}`)
+      return
+    }
     setDeleting(false)
+    const { error } = result
     if (error) {
       setError(
         error.code === '23503'

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Client } from '../lib/types'
-import { cleanText, clientName } from '../lib/format'
+import { cleanText, clientName, errorText } from '../lib/format'
 import { ui } from '../lib/ui'
 import { useGoBack } from '../lib/nav'
 
@@ -78,7 +78,7 @@ export default function CarForm() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!owner) return
+    if (!owner || saving) return
     const parsedYear = parseYear(year)
     if (parsedYear === 'invalid') {
       setError('Year must be a 4-digit year from 1900 to 2100, or left empty.')
@@ -97,13 +97,20 @@ export default function CarForm() {
     setSaving(true)
     setError(null)
     // user_id is filled in by the database; never sent from here.
-    const result = id
-      ? await supabase.from('cars').update(values).eq('id', id).select('id').single()
-      : await supabase
-          .from('cars')
-          .insert({ ...values, client_id: owner.id })
-          .select('id')
-          .single()
+    let result
+    try {
+      result = id
+        ? await supabase.from('cars').update(values).eq('id', id).select('id').single()
+        : await supabase
+            .from('cars')
+            .insert({ ...values, client_id: owner.id })
+            .select('id')
+            .single()
+    } catch (err) {
+      setSaving(false)
+      setError(`Couldn't save: ${errorText(err)}`)
+      return
+    }
     setSaving(false)
     if (result.error) {
       setError(`Couldn't save: ${result.error.message}`)
