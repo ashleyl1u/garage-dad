@@ -5,7 +5,11 @@ import type { Car, Client } from '../lib/types'
 import { carLabel, clientName, errorText, formatDate, todayLocal } from '../lib/format'
 import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
-import { ChevronRight, Plus } from '../components/Icons'
+import { ChevronRight, Pencil, Phone, Trash } from '../components/Icons'
+import BottomAction from '../components/BottomAction'
+import HeaderActions from '../components/HeaderActions'
+import ActionsMenu from '../components/ActionsMenu'
+import ConfirmSheet from '../components/ConfirmSheet'
 import { useGoBack } from '../lib/nav'
 
 /** A car with only its most recent job's date, ignoring future bookings (an empty list if none). */
@@ -20,6 +24,8 @@ export default function ClientDetail() {
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
@@ -58,23 +64,23 @@ export default function ClientDetail() {
     }
   }, [id, reload])
 
+  // Runs when Delete client is tapped in the slide-up question.
   async function handleDelete() {
     if (!client || deleting) return
-    if (!window.confirm(`Delete ${clientName(client)}? This can't be undone.`)) return
     setDeleting(true)
-    setError(null)
+    setDeleteError(null)
     let result
     try {
       result = await supabase.from('clients').delete().eq('id', client.id)
     } catch (err) {
       setDeleting(false)
-      setError(`Couldn't delete: ${errorText(err)}`)
+      setDeleteError(`Couldn't delete: ${errorText(err)}`)
       return
     }
     setDeleting(false)
     const { error } = result
     if (error) {
-      setError(
+      setDeleteError(
         error.code === '23503'
           ? 'This client still has cars. Delete their cars first.'
           : `Couldn't delete: ${error.message}`,
@@ -99,36 +105,47 @@ export default function ClientDetail() {
   const hasCars = cars.length > 0
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-3">
-        <h1 className={ui.pageTitle}>{clientName(client)}</h1>
-        {client.phone ? (
-          <a href={`tel:${client.phone.replace(/[^\d+]/g, '')}`} className={`${ui.btnSecondary} w-full`}>
-            Call {client.phone}
-          </a>
-        ) : (
-          <p className={ui.muted}>No phone number</p>
-        )}
-        <div className="flex gap-3">
-          <Link to={`/clients/${client.id}/edit`} className={`${ui.btnSecondary} flex-1`}>
-            Edit client
-          </Link>
-          <button onClick={handleDelete} disabled={deleting || hasCars} className={ui.btnDanger}>
-            {deleting ? 'Deleting…' : 'Delete'}
-          </button>
+    <div className="space-y-6 pb-28">
+      <HeaderActions>
+        <ActionsMenu
+          label="Client actions"
+          items={[
+            { label: 'Edit client', icon: <Pencil />, to: `/clients/${client.id}/edit` },
+            {
+              label: 'Delete client',
+              icon: <Trash />,
+              danger: true,
+              disabledReason: hasCars ? 'Delete their cars first' : undefined,
+              onSelect: () => {
+                setDeleteError(null)
+                setConfirmOpen(true)
+              },
+            },
+          ]}
+        />
+      </HeaderActions>
+
+      <section className="space-y-4">
+        <h1 className={`${ui.pageTitle} break-words`}>{clientName(client)}</h1>
+        <div className="flex items-center gap-3 rounded-3xl bg-neutral-100 py-3.5 pr-3.5 pl-5">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm text-neutral-600">Phone</span>
+            <span className="block text-lg font-semibold break-words text-gray-900">{client.phone ?? 'No phone number'}</span>
+          </span>
+          {client.phone && (
+            <a
+              href={`tel:${client.phone.replace(/[^\d+]/g, '')}`}
+              aria-label={`Call ${clientName(client)}`}
+              className={ui.btnIconPrimary}
+            >
+              <Phone className="size-6" />
+            </a>
+          )}
         </div>
-        {hasCars && <p className={ui.muted}>To delete this client, delete their cars first.</p>}
-        {error && <p className={ui.errorBox}>{error}</p>}
       </section>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className={ui.sectionTitle}>Cars</h2>
-          <Link to={`/clients/${client.id}/cars/new`} className={`${ui.btnPrimary} gap-1.5`}>
-            <Plus />
-            Car
-          </Link>
-        </div>
+      <section>
+        <h2 className={`${ui.sectionTitle} pb-2`}>Cars</h2>
         {!hasCars && <p className={ui.muted}>No cars yet.</p>}
         <ul>
           {cars.map((car) => (
@@ -147,6 +164,19 @@ export default function ClientDetail() {
           ))}
         </ul>
       </section>
+
+      <BottomAction to={`/clients/${client.id}/cars/new`}>New car</BottomAction>
+
+      <ConfirmSheet
+        open={confirmOpen}
+        title={`Delete ${clientName(client)}?`}
+        message="This can't be undone."
+        confirmLabel="Delete client"
+        busy={deleting}
+        error={deleteError}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   )
 }
