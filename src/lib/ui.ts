@@ -18,8 +18,9 @@ export const ui = {
   // Money: leaves room on the left for a "$" placed over the input (see MoneyInput in TicketForm).
   inputMoney: `${inputBase} h-12 pr-4 pl-8 text-lg font-semibold tabular-nums`,
   // Date: same height and text size as inputMoney. iPhones ignore the size of a date input unless its
-  // built-in look is turned off (appearance-none), and centre the date unless told otherwise.
-  inputDate: `${inputBase} h-12 min-w-0 appearance-none px-4 text-left text-lg [&::-webkit-date-and-time-value]:text-left`,
+  // built-in look is turned off (appearance-none); then the date sits at the top and centres sideways,
+  // so the line height matches the box (centred up and down) and the value is aligned left.
+  inputDate: `${inputBase} h-12 min-w-0 appearance-none px-4 py-0 text-left text-lg leading-[3rem] [&::-webkit-date-and-time-value]:text-left`,
   // Search: a grey pill with room on the left for a magnifier icon (see SearchBox).
   search: `block h-14 w-full rounded-full border-0 bg-neutral-100 pr-5 pl-12 text-base text-gray-900 placeholder:text-neutral-500 ${focus}`,
   btnPrimary: `${btnBase} bg-black text-white active:bg-neutral-800`,
