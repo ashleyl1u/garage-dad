@@ -41,7 +41,8 @@ Notes:
   starts with `=` may show as a formula in Excel. Open the files only to look; **never save over a backup
   file** from Excel or Numbers (they change dates, phone numbers and long numbers).
 - The last backup date is remembered per device and browser. The Home page warns after 7 days without a
-  backup on that device, even if one was made somewhere else.
+  backup on that device, even if one was made somewhere else. **Ignore** on the warning hides it on
+  that device for 7 days (useful on a phone when backups are made on the computer).
 - Phones may save only some of the four files. Back up on the computer.
 
 ## Restore

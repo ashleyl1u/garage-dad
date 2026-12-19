@@ -5,7 +5,7 @@ import type { ClientWithCars } from '../lib/types'
 import { searchClients } from '../lib/search'
 import { carLabel, clientName, errorText, formatPhone, thisWeekLocal, todayLocal } from '../lib/format'
 import { ui } from '../lib/ui'
-import { daysSince, getLastExport, needsBackup } from '../lib/lastExport'
+import { daysSince, getLastExport, getReminderHiddenUntil, hideReminder, showReminder } from '../lib/lastExport'
 import LoadError from '../components/LoadError'
 import BottomAction from '../components/BottomAction'
 import SearchBox from '../components/SearchBox'
@@ -125,15 +125,29 @@ export default function Home() {
 function BackupReminder() {
   // Read once when Home opens; coming back from Settings after an export opens Home again.
   const [last] = useState(() => getLastExport())
-  if (!needsBackup(last)) return null
+  const [visible, setVisible] = useState(() => showReminder(last, getReminderHiddenUntil()))
+  if (!visible) return null
   return (
-    <div className={`${ui.warnBox} flex items-center justify-between gap-3`} role="status">
-      <span className="font-medium">
+    <div className={ui.warnBox} role="status">
+      <p className="font-medium">
         {last ? `No backup in ${daysSince(last)} days on this device.` : 'No backup yet on this device.'}
-      </span>
-      <Link to="/settings" className={`${ui.btnSecondary} shrink-0`}>
-        Back up now
-      </Link>
+      </p>
+      <div className="mt-2 flex gap-2">
+        <Link to="/settings" className={ui.btnSecondary}>
+          Back up now
+        </Link>
+        {/* Hides it for 7 days on this device (e.g. a phone, when backups are made on the computer). */}
+        <button
+          type="button"
+          onClick={() => {
+            hideReminder()
+            setVisible(false)
+          }}
+          className={ui.btnSecondary}
+        >
+          Ignore
+        </button>
+      </div>
     </div>
   )
 }
