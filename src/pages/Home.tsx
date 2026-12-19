@@ -8,7 +8,8 @@ import { ui } from '../lib/ui'
 import LoadError from '../components/LoadError'
 import BottomAction from '../components/BottomAction'
 import SearchBox from '../components/SearchBox'
-import { ChevronRight, Plus } from '../components/Icons'
+import ActionsMenu from '../components/ActionsMenu'
+import { ChevronRight, Gear, Plus, SignOut } from '../components/Icons'
 
 export default function Home() {
   const [clients, setClients] = useState<ClientWithCars[] | null>(null)
@@ -57,9 +58,13 @@ export default function Home() {
     <div className="space-y-5 pb-28">
       <div className="flex items-center justify-between gap-3">
         <p className="font-semibold text-neutral-600">Garage Tracker</p>
-        <button type="button" onClick={signOut} className={ui.btnSecondary}>
-          Sign out
-        </button>
+        <ActionsMenu
+          label="Menu"
+          items={[
+            { label: 'Settings', icon: <Gear />, to: '/settings' },
+            { label: 'Sign out', icon: <SignOut />, onSelect: signOut },
+          ]}
+        />
       </div>
       {signOutError && <p className={ui.errorBox}>Couldn't sign out: {signOutError}</p>}
 
