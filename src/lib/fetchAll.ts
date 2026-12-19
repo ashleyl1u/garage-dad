@@ -40,7 +40,7 @@ export async function fetchAllPages<T>(
     if (res.data.length < pageSize || rows.length >= total) break
   }
   if (rows.length !== total) {
-    throw new Error(`Got ${rows.length} of ${total} rows from ${table}. Nothing was saved; try again.`)
+    throw new Error(`Got ${rows.length} of ${total} rows from ${table}`)
   }
   return rows
 }
