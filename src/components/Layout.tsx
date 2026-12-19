@@ -17,6 +17,7 @@ const TITLES: [string, string][] = [
   ['/tickets/new', 'New job'],
   ['/tickets/:id/edit', 'Edit job'],
   ['/tickets/:id', 'Job'],
+  ['/settings', 'Settings'],
 ]
 
 export default function Layout() {

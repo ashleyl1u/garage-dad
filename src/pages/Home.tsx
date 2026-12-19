@@ -5,10 +5,12 @@ import type { ClientWithCars } from '../lib/types'
 import { searchClients } from '../lib/search'
 import { carLabel, clientName, errorText, formatPhone, thisWeekLocal, todayLocal } from '../lib/format'
 import { ui } from '../lib/ui'
+import { daysSince, getLastExport, getReminderHiddenUntil, hideReminder, showReminder } from '../lib/lastExport'
 import LoadError from '../components/LoadError'
 import BottomAction from '../components/BottomAction'
 import SearchBox from '../components/SearchBox'
-import { ChevronRight, Plus } from '../components/Icons'
+import ActionsMenu from '../components/ActionsMenu'
+import { ChevronRight, Gear, Plus, SignOut } from '../components/Icons'
 
 export default function Home() {
   const [clients, setClients] = useState<ClientWithCars[] | null>(null)
@@ -57,11 +59,16 @@ export default function Home() {
     <div className="space-y-5 pb-28">
       <div className="flex items-center justify-between gap-3">
         <p className="font-semibold text-neutral-600">Garage Tracker</p>
-        <button type="button" onClick={signOut} className={ui.btnSecondary}>
-          Sign out
-        </button>
+        <ActionsMenu
+          label="Menu"
+          items={[
+            { label: 'Settings', icon: <Gear />, to: '/settings' },
+            { label: 'Sign out', icon: <SignOut />, onSelect: signOut },
+          ]}
+        />
       </div>
       {signOutError && <p className={ui.errorBox}>Couldn't sign out: {signOutError}</p>}
+      <BackupReminder />
 
       <h1 className="text-[2rem] leading-tight font-semibold tracking-tight text-gray-900">
         Find a client
@@ -110,6 +117,37 @@ export default function Home() {
 
       {/* Main action, at the bottom where a thumb reaches it. */}
       <BottomAction to="/tickets/new">New job</BottomAction>
+    </div>
+  )
+}
+
+/** Shown when this device has never exported a backup, or not for 7 days (see lastExport.ts). */
+function BackupReminder() {
+  // Read once when Home opens; coming back from Settings after an export opens Home again.
+  const [last] = useState(() => getLastExport())
+  const [visible, setVisible] = useState(() => showReminder(last, getReminderHiddenUntil()))
+  if (!visible) return null
+  return (
+    <div className={ui.warnBox} role="status">
+      <p className="font-medium">
+        {last ? `No backup in ${daysSince(last)} days on this device.` : 'No backup yet on this device.'}
+      </p>
+      <div className="mt-2 flex gap-2">
+        <Link to="/settings" className={ui.btnSecondary}>
+          Back up now
+        </Link>
+        {/* Hides it for 7 days on this device (e.g. a phone, when backups are made on the computer). */}
+        <button
+          type="button"
+          onClick={() => {
+            hideReminder()
+            setVisible(false)
+          }}
+          className={ui.btnSecondary}
+        >
+          Ignore
+        </button>
+      </div>
     </div>
   )
 }

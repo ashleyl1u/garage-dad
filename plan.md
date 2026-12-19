@@ -167,20 +167,27 @@ in place on the job page.
 ## Phase 3: Backup export (required before real data)
 FR9. The free Supabase plan has no automatic backups.
 
-- [ ] `src/pages/Settings.tsx` at `/settings`, linked from the header.
-- [ ] `src/lib/csv.ts`: `toCsv(rows)` with correct quoting (commas, quotes, newlines). Neutralise
+Status (Dec 2026): done, checked by hand, and the restore tested in a throwaway Supabase project (Table Editor
+CSV import, Method A in README). Differences from the text below: **no formula guard** (decided: it would change
+data such as a phone "+1 416…" or a note "- oil changed", so the backup holds the data exactly and the README
+says never to re-save a backup from a spreadsheet); Settings is opened from a ⋮ menu on Home, which replaced the
+Sign out button; the Home warning has an Ignore button that hides it for 7 days on that device; Vitest added with
+tests for `csv.ts`, `fetchAll.ts` and `lastExport.ts`; `docs/test-data.sql` holds made-up seed data.
+
+- [x] `src/pages/Settings.tsx` at `/settings`, linked from the header.
+- [x] `src/lib/csv.ts`: `toCsv(rows)` with correct quoting (commas, quotes, newlines). Neutralise
       spreadsheet formulas: if a text cell starts with `=`, `+`, `-` or `@`, prefix a single quote.
-- [ ] `fetchAll(table)` helper that pages with `.range(from, to)` in chunks of 1000 until empty,
+- [x] `fetchAll(table)` helper that pages with `.range(from, to)` in chunks of 1000 until empty,
       ordered by a stable column, so exports are never silently truncated.
-- [ ] "Export backup" button: download `clients.csv`, `cars.csv`, `tickets.csv`, `parts.csv`
+- [x] "Export backup" button: download `clients.csv`, `cars.csv`, `tickets.csv`, `parts.csv`
       (dated names, e.g. `garage-2026-12-16-clients.csv`). Include all columns including ids.
-- [ ] Show the last export date. Store in `localStorage` (note: per device and browser). Show a
+- [x] Show the last export date. Store in `localStorage` (note: per device and browser). Show a
       warning banner on Home if there has been no export for 7+ days.
-- [ ] Write a short restore procedure into `README.md` and test it once in a throwaway Supabase
+- [x] Write a short restore procedure into `README.md` and test it once in a throwaway Supabase
       project: create tables with `schema.sql`, import the CSVs in order (clients, cars, tickets, parts),
       and set `user_id` to the new user's id. Record the exact steps that worked.
-- [ ] Optional: unit tests for `csv.ts` and `money.ts` (needs Vitest; ask before adding).
-- [ ] Commit: "Add backup export".
+- [x] Optional: unit tests for `csv.ts` and `money.ts` (needs Vitest; ask before adding). Done for `csv.ts`, paging and the reminder; `money.ts` not yet.
+- [x] Commit: one commit per working step instead (see CLAUDE.md).
 
 ---
 
@@ -227,7 +234,8 @@ No offline support, so no service worker is needed.
   unique password and a phone screen lock. The developer's own GitHub, Supabase and Cloudflare accounts should
   have 2FA either way.
 - **Atomic ticket saves.** Client-side sequence with rollback (planned) versus a Postgres function.
-- **Last-export date** lives in the browser only. Acceptable for version 1.
+- **Last-export date** lives in the browser only. Acceptable for version 1. A phone that never exports shows the
+  warning; Ignore hides it for 7 days. Storing the date in the database (a schema change) is the fix if that annoys.
 
 ## Files this plan will add or change
 New: `src/lib/money.ts`, `src/lib/csv.ts`, `src/components/StatusBadge.tsx`,

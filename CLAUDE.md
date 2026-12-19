@@ -11,12 +11,13 @@ Read before building: `docs/PRD.md` (requirements) and `plan.md` (phased checkli
 - Supabase (Postgres + email/password auth), accessed from the browser with the
   public anon key. Hosting target: Cloudflare Pages (not set up yet).
 - No state library, no UI library. Routing uses `react-router-dom`.
-  Ask before adding any other dependency.
+  Vitest is the only extra dev dependency (unit tests). Ask before adding any other dependency.
 
 ## Commands
 - `npm install`, `npm run dev`, `npm run build` (runs `tsc --noEmit` then Vite build)
 - `.env` is needed to run: copy `.env.example` and fill in the Supabase URL and public key.
-- No test suite yet. Run `npm run build` to type-check before every commit.
+- `npm test` runs the Vitest unit tests (`src/lib/*.test.ts`: CSV, paging, backup reminder).
+  Run `npm run build` and `npm test` before every commit.
 
 ## Layout (what exists now)
 - `schema.sql`: full database schema, grants and RLS policies. Run in the Supabase SQL Editor.
@@ -26,10 +27,10 @@ Read before building: `docs/PRD.md` (requirements) and `plan.md` (phased checkli
 - `src/main.tsx` shows a setup message if the `.env` values are missing.
 - `src/App.tsx` login gate: shows `Login` when signed out; when signed in, renders the routes
   (`react-router-dom`) inside `src/components/Layout.tsx`: a header with a round Back button and the page's name
-  (a route-to-name list in Layout), except on Home, which shows the app name and Sign out itself.
+  (a route-to-name list in Layout), except on Home, which shows the app name and a ⋮ menu (Settings, Sign out) itself.
 - `src/lib/format.ts`: `clientName()`, `carLabel()`, `cleanText()` (trim, empty becomes null),
   `todayLocal()` (YYYY-MM-DD in local time, never UTC), `thisWeekLocal()` (Monday to Sunday), `formatDate()`,
-  `errorText()` (message from anything thrown).
+  `errorText()` (message from anything thrown), `formatPhone()` (display only: (XXX) XXX-XXXX).
 - `src/lib/nav.ts`: `useGoBack(fallback)`: back one page if reached in the app, else replace with `fallback`.
   Used for Cancel, after saving an edit and after a delete, so history never holds a page twice.
 - `src/components/LoadError.tsx`: failed-load message with a Try again button, used on every screen.
@@ -48,12 +49,18 @@ Read before building: `docs/PRD.md` (requirements) and `plan.md` (phased checkli
 - `src/lib/search.ts`: `searchClients(clients, query)`. Every word must match name, phone (also by digits),
   or a car's VIN, make or model. Pure function, filters in the browser.
 - `public/_redirects`: SPA fallback for Cloudflare Pages, so deep links load.
+- Backup export: `src/lib/csv.ts` (`toCsv`, `csvFile` with a UTF-8 byte-order mark; no formula guard, so a restore
+  is lossless), `src/lib/fetchAll.ts` (`fetchAllPages`: pages of 1000 ordered by id, fails if the rows don't match
+  the exact count), `src/lib/backup.ts` (`BACKUP_TABLES` column lists copied from `schema.sql`: update them when the
+  schema changes; `buildBackup` loads everything before `downloadFiles` saves anything), `src/lib/lastExport.ts`
+  (last export date and the 7-day Ignore on the Home warning, both in localStorage, so per device and browser).
+- `docs/test-data.sql`: made-up seed data (about 3,900 rows) with a cleanup block. The restore steps are in `README.md`.
 
 Routes and pages (`src/pages/`):
 
 | Route | Page |
 | --- | --- |
-| `/` | `Home.tsx`: Sign out, search, round `+` (new client), Jobs today and Jobs this week counts, client list, `New job` fixed at the bottom |
+| `/` | `Home.tsx`: ⋮ menu (Settings, Sign out), backup warning (no export on this device for 7 days; Back up now, Ignore for 7 days), search, round `+` (new client), Jobs today and Jobs this week counts, client list, `New job` fixed at the bottom |
 | `/clients/new`, `/clients/:id/edit` | `ClientForm.tsx` (`?next=ticket`: after create, go on to pick a car) |
 | `/clients/:id` | `ClientDetail.tsx`: phone row with a round call button (`tel:`), ⋮ menu (edit, delete: blocked while it has cars), cars with last job date (ignoring future dates), `New car` fixed at the bottom |
 | `/clients/:clientId/cars/new`, `/cars/:id/edit` | `CarForm.tsx` (a car's client never changes; `?next=ticket`: after create, open the ticket form) |
@@ -61,6 +68,7 @@ Routes and pages (`src/pages/`):
 | `/tickets/new` | `NewTicket.tsx`: pick a client, then (`?client=<id>`) one of their cars; `New client` / `New car` fixed at the bottom |
 | `/cars/:carId/tickets/new`, `/tickets/:id/edit` | `TicketForm.tsx`: job, status, total, date, parts (removing a saved part asks inside its row, not a browser pop-up), notes; Save and Cancel fixed at the bottom. After creating from the new-job flow the car page is put behind the new job, so Back goes to the car |
 | `/tickets/:id` | `TicketDetail.tsx`: car and client as plain text; status, date and total as rows. The status (a dropdown, `StatusSelect.tsx`) and the date (grey field) save in place, one save at a time; the date only once it is a whole date; a failed save puts the last saved value back; parts, notes, ⋮ menu (edit, confirmed delete) |
+| `/settings` | `Settings.tsx`: last backup date and row counts on this device, Export backup (one CSV per table, nothing downloads if any table fails) |
 | `*` | Inline "Page not found" in `App.tsx` |
 
 `src/pages/Login.tsx` is shown outside the router when signed out.
@@ -107,7 +115,7 @@ The app never sends `user_id`; the database fills it in.
 ## How to work
 - Start each phase in plan mode: read the docs, propose an approach, wait for approval.
 - One small piece at a time, one commit per working step, with a clear message.
-- Run `npm run build` and fix errors before saying anything is done.
+- Run `npm run build` and `npm test` and fix errors before saying anything is done.
 - Anything not run by hand on a phone-sized screen is untested. Say so.
 - Update the Status and Next steps below when a phase finishes.
 
@@ -121,14 +129,17 @@ screen, the save failure paths and the logged-out security test on tickets and p
 Phase 2 (Dec 2026): polish and design pass (error handling everywhere, Back navigation, white look, ⋮ menu,
 slide-up delete question, status and date changed in place on the job page), checked by hand on a computer
 and a phone. PR #4.
-Not built: export, PWA, deploy.
+Phase 3 (Dec 2026): CSV backup export from Settings (⋮ on Home), Home backup warning with Ignore, restore
+procedure in README, unit tests; checked by hand, and a full restore into a throwaway Supabase project worked
+(Table Editor CSV import).
+Not built: PWA, deploy.
 
 ## Next steps
-Follow `plan.md` in order. Current phase: **Phase 3** (CSV backup export and a tested restore).
+Follow `plan.md` in order. Current phase: **Phase 4** (installable on a phone).
 1. Phase 0: clients and cars. Done.
 2. Phase 1: tickets with parts, and the car's job history. Done.
 3. Phase 2: polish. Done.
-4. Phase 3: CSV backup export and a tested restore (required before real data).
+4. Phase 3: CSV backup export and a tested restore. Done.
 5. Phase 4: installable on a phone (PWA).
 6. Phase 5: deploy to Cloudflare Pages (set the two `VITE_` variables there; confirm its terms allow this use).
 7. Phase 6: launch with Dad.
