@@ -65,7 +65,7 @@ Look up a car:
 3. Read its tickets, newest first.
 
 Back up:
-1. Open Settings, tap Export backup.
+1. Open Settings (⋮ menu on Home), tap Export backup.
 2. A CSV file per table downloads, and the app shows the date of the last backup.
 
 Screens: Home with search, Client, Car with history, Ticket form, Settings.
@@ -125,6 +125,7 @@ Supabase (Postgres) free plan, Cloudflare Pages free plan.
 - No paid or unpaid tick box.
 - The Quote status stays for now.
 - Archiving dropped in favour of confirmed delete (Dec 2026). The `archived` columns stay in the schema, unused.
+- Backups hold the data exactly as stored, with no spreadsheet formula guard, so a restore is lossless (Dec 2026). The restore was tested in a throwaway project.
 - A view of upcoming scheduled jobs is out of scope.
 - The developer owns the Supabase, Cloudflare and code accounts.
 - The app is mainly for Dad's personal use, and the developer can support it heavily after launch.

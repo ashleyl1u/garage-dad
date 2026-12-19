@@ -49,8 +49,9 @@ Notes:
 
 Restores a backup into an empty Supabase project. Test it in a throwaway project first, never in the
 live one. Made-up data for testing: `docs/test-data.sql` (it has its own cleanup block).
-Rehearsed locally with Postgres 16 and `\copy`: the restored rows matched the originals field for field
-(Dec 2026). Not yet done in a real Supabase project.
+Tested Dec 2026: a full restore into a throwaway Supabase project worked with Method A (Table Editor
+import), and the counts matched. Also rehearsed locally with Postgres 16 and `\copy` (Method B): the restored
+rows matched the originals field for field.
 
 1. **New project.** Create a Supabase project. SQL Editor > New query: paste `schema.sql` > Run.
 2. **The user.** Authentication > Users > Add user (for a test, a made-up email). Keep sign-ups disabled.
