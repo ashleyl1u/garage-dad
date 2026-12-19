@@ -5,6 +5,7 @@ import type { ClientWithCars } from '../lib/types'
 import { searchClients } from '../lib/search'
 import { carLabel, clientName, errorText, formatPhone, thisWeekLocal, todayLocal } from '../lib/format'
 import { ui } from '../lib/ui'
+import { daysSince, getLastExport, needsBackup } from '../lib/lastExport'
 import LoadError from '../components/LoadError'
 import BottomAction from '../components/BottomAction'
 import SearchBox from '../components/SearchBox'
@@ -67,6 +68,7 @@ export default function Home() {
         />
       </div>
       {signOutError && <p className={ui.errorBox}>Couldn't sign out: {signOutError}</p>}
+      <BackupReminder />
 
       <h1 className="text-[2rem] leading-tight font-semibold tracking-tight text-gray-900">
         Find a client
@@ -115,6 +117,23 @@ export default function Home() {
 
       {/* Main action, at the bottom where a thumb reaches it. */}
       <BottomAction to="/tickets/new">New job</BottomAction>
+    </div>
+  )
+}
+
+/** Shown when this device has never exported a backup, or not for 7 days (see lastExport.ts). */
+function BackupReminder() {
+  // Read once when Home opens; coming back from Settings after an export opens Home again.
+  const [last] = useState(() => getLastExport())
+  if (!needsBackup(last)) return null
+  return (
+    <div className={`${ui.warnBox} flex items-center justify-between gap-3`} role="status">
+      <span className="font-medium">
+        {last ? `No backup in ${daysSince(last)} days on this device.` : 'No backup yet on this device.'}
+      </span>
+      <Link to="/settings" className={`${ui.btnSecondary} shrink-0`}>
+        Back up now
+      </Link>
     </div>
   )
 }

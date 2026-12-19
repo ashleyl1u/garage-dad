@@ -49,6 +49,8 @@ export const ui = {
   bottomBar:
     'fixed inset-x-0 bottom-0 z-10 border-t border-neutral-200 bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
   errorBox: 'rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-800',
+  // A reminder that needs doing soon (no backup for a week), not an error.
+  warnBox: 'rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950',
   muted: 'text-sm text-neutral-600',
   // Text links are 44px tall too, so they are easy to tap.
   link: `${linkBase} text-gray-900`,
